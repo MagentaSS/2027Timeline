@@ -36,14 +36,18 @@
 ## 3. 模块划分
 
 ```
-LevelConfig (ScriptableObject)     ← 关卡配置（Model 的静态部分）
+LevelConfig (ScriptableObject)     ← 关卡数据（Model 的静态部分，只存 id / 时长 / 规则）
 LevelController (MonoBehaviour)    ← 流程总入口（Controller）
-  ├─ TimelinePlayer (MonoBehaviour) ← 封装 Animator.Play 节点拼接播放
+  ├─ TimelinePlayer (MonoBehaviour) ← 封装 Animator.Play 节点拼接播放；持有元素绑定
   ├─ 运行时状态（selections / activeFlags / phase / currentNode）
-  └─ FlagBinding                    ← flagId → GameObject[]，由 Controller 应用显隐
-SelectionUI (MonoBehaviour)        ← 选择界面（View，等策划；可先用 Debug 面板代替）
+  └─ flagBindings (场景侧)          ← flagId → GameObject[]，由 Controller 应用显隐
+DebugSelectionPanel (MonoBehaviour) ← 临时调试 View（等策划的真实 UI 再做）
 成功/失败演出                        ← View，由 Controller 在结算时触发
 ```
+
+说明：**ScriptableObject 资产不保存场景物体引用**（Animator / GameObject 引用在资产里无法可靠持久化），
+所以 `LevelConfig` 只放 id 和数据；`TimelinePlayer` 上的 `elementBindings` 把 `elementId` 映射到场景 `Animator`，
+`LevelController` 上的 `flagBindings` 把 `flagId` 映射到场景物体。这些绑定都挂在关卡场景里，换关卡只换场景和配置。
 
 ## 4. 建议目录
 
@@ -52,10 +56,12 @@ Assets/_Project/
   Scripts/
     Config/      LevelConfig.cs 及相关可序列化配置类
     Controller/  LevelController.cs, TimelinePlayer.cs
-    View/        SelectionUI.cs 等（UI 确定后再加）
+    View/        DebugSelectionPanel.cs（临时）；正式 UI 确定后再加
     Debug/       调试面板等可选内容
-  Config/Levels/ 每关的 LevelConfig 资产
-  Art/           美术资源（等素材）
+  Config/Levels/ 每关的 LevelConfig 资产（如 PrototypeLevel.asset）
+  Animations/    每条时间线、每个元素的动画资源（含占位）
+  Art/           美术资源（目前只有占位白块）
+Scenes/          关卡场景（目前有 SampleScene 和 Prototype）
 ```
 
 建议统一命名空间 `TimelineJam`。
@@ -72,21 +78,25 @@ LevelConfig (ScriptableObject)
 ├─ timelines: TimelineConfig[]
 │   ├─ id                 时间线 id
 │   ├─ displayName        显示名（UI 用）
-│   └─ tracks: ElementTrack[]
-│       ├─ animator       场景中该元素对应的 Animator
+│   └─ tracks: ElementTrackConfig[]
+│       ├─ elementId      元素 id（对应场景侧绑定）
 │       ├─ stateName      要播放的 Animator 状态名
 │       └─ layer          Animator 层索引（默认 0）
-├─ flags: FlagBinding[]
-│   ├─ flagId
-│   └─ targets: GameObject[]   该 flag 为 true 时激活的物体
 └─ requiredFlags[]        通关条件：这些 flag 必须全部为 true（先只支持“全部满足”）
+```
+
+场景侧绑定（不放进 ScriptableObject 资产）：
+
+```
+TimelinePlayer.elementBindings:  ElementBinding[]  { elementId -> Animator }
+LevelController.flagBindings:    FlagBinding[]     { flagId -> GameObject[] targets }
 ```
 
 配置约定：
 
 - `totalDuration` = 所有 `nodes[].duration` 之和。
 - 每条时间线的完整动画、以及每个元素轨道的动画时长，必须与 `totalDuration` 一致（等长）。
-- `flagId` 在关卡内唯一；`flagsToRaise`、`requiredFlags` 中的 id 必须能在 `flags` 里找到。找不到时打 warning 便于排查。
+- `flagId` 在关卡内唯一；`flagsToRaise`、`requiredFlags` 中的 id 应当在 `LevelController.flagBindings` 里有对应绑定（找不到时打 warning 便于排查）。
 - 为保证“唯一解”与 flag 判定一致：每个节点的正确选择应当至少贡献一个被 `requiredFlags` 要求、且错误选择不会产生的 flag（通常每个节点给一个独有 flag）。否则可能出现节点选错但最终条件仍被满足的情况。
 - 绑定到 flag 的物体默认应为非激活；关卡开始时由 Controller 统一按“没有 flag”初始化。
 
@@ -145,12 +155,13 @@ PlayRoutine()
 - 元素之间的前后遮挡由场景里的 SpriteRenderer 的 Sorting Layer / Order in Layer 决定，不放在配置逻辑里。
 - 建议动画状态之间不要依赖自动过渡；统一由代码 `Play` 指定起始时间，结果更确定。
 - 素材约定：各时间线在节点交界处的主角姿势、物体位置要能对齐；如果不对齐会出现跳变，后续可再考虑加过渡策略，目前不预先设计。
+- Spritesheet 切图约定：所有切出来的部件子物体必须使用**一致的画布尺寸和一致的中心/轴心（pivot）**，叠加时才能正确重合；不要按各自包围盒单独紧裁或单独居中。
 - 等美术素材前，可以用占位动画/占位物体先把流程跑通。
 
 ## 8. 调试与可读性
 
 - `Debug.Log` 关键节点：进入第 i 个节点、所选时间线、是否置位 flag、当前 flag 集合、最终成功/失败。
-- 提供只读调试属性：`CurrentNode`、`SelectedTimelines`、`ActiveFlags`。
+- 提供只读调试属性：`CurrentPhase`、`CurrentNodeIndex`、`SelectedTimelines`、`ActiveFlags`、`LastSuccess`。
 - 可选 `debugAutoSolve` 勾选框：自动按正确候选选择，便于快速验证全部演出；不要做成复杂工具。
 - Inspector 用 `[Header]`、`[Tooltip]` 写清楚字段含义。
 - 不用正式的测试框架也可以；若后续逻辑变多，再补纯 C# 的 flag/流程单测。
@@ -162,7 +173,15 @@ PlayRoutine()
 - 加新关卡优先加配置，不要把节点数量、flag 名、正确时间线写死在 Controller 里。
 - 保持结构轻量：新增抽象前先确认它能让代码更好读或更好调试，而不是“以后可能用得上”。
 
-## 10. 待确认 / 待补充
+## 10. 当前原型（占位）
+
+- 场景：`2027TimelineJam/Assets/Scenes/Prototype.unity`（不动 `SampleScene`）。
+- 占位关卡：3 个节点（各 1 秒），时间线 A / B，正确解 `A → B → A`；占位媒体在 `Assets/_Project/Animations/Placeholder` 与 `Art/Placeholder`，正式美术到位后替换即可。
+- flag：`flag_0_spear` → 长矛（带动画），`flag_1_shield` → 护盾，`flag_2_crown` → 皇冠；`requiredFlags` 为三者全部。
+- 临时 View：`DebugSelectionPanel`（IMGUI 调试面板，仅测试用，不是正式 UI）。
+- 已验证：未选完不能确认；`A-B-A` 成功；`B-B-A` 仍走完 3 个节点但结算失败；`Restart()` 清空选择和 flag 并复位物体。
+
+## 11. 待确认 / 待补充
 
 - UI 布局和交互（选择界面、重选/重播按钮等）——等策划。
 - 具体关卡数量、每关节点数量与时长、时间线数量、flag 列表、正确候选表——等策划/美术。
