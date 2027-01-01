@@ -85,6 +85,23 @@ namespace TimelineJam
                     continue;
                 }
 
+                if (animator.runtimeAnimatorController == null)
+                {
+                    Debug.LogWarning($"[TimelinePlayer] Element '{track.elementId}' has no AnimatorController.", this);
+                    continue;
+                }
+                if (track.layer < 0 || track.layer >= animator.layerCount)
+                {
+                    Debug.LogWarning($"[TimelinePlayer] Layer {track.layer} does not exist on element '{track.elementId}' (timeline '{timeline.id}').", this);
+                    continue;
+                }
+                int stateHash = Animator.StringToHash(track.stateName);
+                if (!animator.HasState(track.layer, stateHash))
+                {
+                    Debug.LogWarning($"[TimelinePlayer] State '{track.stateName}' does not exist on element '{track.elementId}' layer {track.layer} (timeline '{timeline.id}').", this);
+                    continue;
+                }
+
                 // The object does not exist right now, so its animation is not shown.
                 if (!animator.gameObject.activeInHierarchy)
                 {
@@ -94,7 +111,7 @@ namespace TimelineJam
                 }
 
                 animator.speed = 1f;
-                animator.Play(Animator.StringToHash(track.stateName), Mathf.Max(0, track.layer), normalizedStart);
+                animator.Play(stateHash, track.layer, normalizedStart);
 
                 if (logPlayback)
                 {
@@ -103,13 +120,42 @@ namespace TimelineJam
             }
         }
 
-        /// <summary>Freeze all bound Animators while the level is in the selection phase.</summary>
-        public void StopAll()
+        /// <summary>
+        /// Reset the Animators driven by this level's timelines to their default pose
+        /// and freeze them while the level is in the selection phase.
+        /// </summary>
+        public void StopAll(LevelConfig config)
         {
             if (!bindingsBuilt) RebuildLookup();
+
+            HashSet<string> drivenElements = new HashSet<string>();
+            if (config != null && config.timelines != null)
+            {
+                for (int t = 0; t < config.timelines.Count; t++)
+                {
+                    TimelineConfig timeline = config.timelines[t];
+                    if (timeline == null || timeline.tracks == null) continue;
+                    for (int i = 0; i < timeline.tracks.Count; i++)
+                    {
+                        ElementTrackConfig track = timeline.tracks[i];
+                        if (track != null && !string.IsNullOrEmpty(track.elementId)) drivenElements.Add(track.elementId);
+                    }
+                }
+            }
+            if (drivenElements.Count == 0) return;
+
             foreach (KeyValuePair<string, Animator> pair in animatorsByElement)
             {
-                if (pair.Value != null) pair.Value.speed = 0f;
+                if (!drivenElements.Contains(pair.Key)) continue;
+                Animator animator = pair.Value;
+                if (animator == null) continue;
+
+                if (animator.gameObject.activeInHierarchy && animator.runtimeAnimatorController != null)
+                {
+                    animator.Rebind();
+                    animator.Update(0f);
+                }
+                animator.speed = 0f;
             }
         }
     }

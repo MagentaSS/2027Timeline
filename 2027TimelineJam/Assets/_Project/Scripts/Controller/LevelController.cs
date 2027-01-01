@@ -73,7 +73,7 @@ namespace TimelineJam
 
         private void Start()
         {
-            if (logFlow) ValidateConfig();
+            ValidateConfig();
         }
 
         private void OnDestroy()
@@ -87,7 +87,7 @@ namespace TimelineJam
             if (phase != Phase.Choosing || config == null) return;
             EnsureSelectionSlots();
 
-            if (nodeIndex < 0 || nodeIndex >= config.nodes.Count)
+            if (config.nodes == null || nodeIndex < 0 || nodeIndex >= config.nodes.Count)
             {
                 Debug.LogWarning($"[Timeline] SelectNode index {nodeIndex} is out of range.", this);
                 return;
@@ -329,7 +329,7 @@ namespace TimelineJam
                 }
             }
 
-            if (timelinePlayer != null) timelinePlayer.StopAll();
+            if (timelinePlayer != null) timelinePlayer.StopAll(config);
             if (logFlow) Debug.Log("[Timeline] Runtime reset. Phase=Choosing.");
 
             if (notify)
@@ -391,6 +391,20 @@ namespace TimelineJam
                 Debug.LogWarning($"[Timeline] Level '{config.levelId}' has no timelines.", this);
             if (config.TotalDuration <= 0f)
                 Debug.LogWarning($"[Timeline] Level '{config.levelId}' has zero total duration.", this);
+
+            HashSet<string> flagIds = new HashSet<string>();
+            if (flagBindings != null)
+            {
+                for (int i = 0; i < flagBindings.Count; i++)
+                {
+                    FlagBinding binding = flagBindings[i];
+                    if (binding == null) continue;
+                    if (string.IsNullOrEmpty(binding.flagId))
+                        Debug.LogWarning($"[Timeline] Flag binding at index {i} has an empty flagId.", this);
+                    else if (!flagIds.Add(binding.flagId))
+                        Debug.LogWarning($"[Timeline] Duplicate flag binding '{binding.flagId}'; only the first one is used.", this);
+                }
+            }
 
             HashSet<string> timelineIds = new HashSet<string>();
             if (config.timelines != null)
