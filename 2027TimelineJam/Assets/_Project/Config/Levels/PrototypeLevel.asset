@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 879f4c568cba5bb4488aeaaac499e7bc, type: 3}
+  m_Name: PrototypeLevel
+  m_EditorClassIdentifier: 
+  levelId: prototype
+  nodes:
+  - nodeId: node_0_arrival
+    duration: 1
+    correctTimelineId: A
+    flagsToRaise:
+    - flag_0_spear
+  - nodeId: node_1_middle
+    duration: 1
+    correctTimelineId: B
+    flagsToRaise:
+    - flag_1_shield
+  - nodeId: node_2_final
+    duration: 1
+    correctTimelineId: A
+    flagsToRaise:
+    - flag_2_crown
+  timelines:
+  - id: A
+    displayName: A
+    tracks:
+    - elementId: hero
+      stateName: TimelineA
+      layer: 0
+    - elementId: spear
+      stateName: SpearA
+      layer: 0
+  - id: B
+    displayName: B
+    tracks:
+    - elementId: hero
+      stateName: TimelineB
+      layer: 0
+    - elementId: spear
+      stateName: SpearB
+      layer: 0
+  requiredFlags:
+  - flag_0_spear
+  - flag_1_shield
+  - flag_2_crown
