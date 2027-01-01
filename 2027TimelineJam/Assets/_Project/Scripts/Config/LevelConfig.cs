@@ -13,16 +13,34 @@ namespace TimelineJam
         [Header("Identity")]
         public string levelId = "level_01";
 
+        [Header("Arrangement")]
+        [Tooltip("Initial arrangement of timeline ids, one per adjustable slot (five for the first version).")]
+        public List<string> initialOrder = new List<string>();
+
         [Header("Nodes (playback order)")]
         public List<NodeConfig> nodes = new List<NodeConfig>();
 
         [Header("Timelines")]
         public List<TimelineConfig> timelines = new List<TimelineConfig>();
 
+        [Header("Flags")]
+        [Tooltip("All flag ids available in this level. flagsToRaise / requiredFlags should reference these.")]
+        public List<string> flagIds = new List<string>();
+
         [Header("Settlement")]
-        [Tooltip("Every flag listed here must be raised for a successful ending.")]
+        [Tooltip("Every flag listed here must be raised in the CURRENT run for a successful ending.")]
         public List<string> requiredFlags = new List<string>();
 
+        [Header("Fixed opening / ending")]
+        [Tooltip("Fixed opening story length in seconds. Not part of the five timeline moments.")]
+        [Min(0f)]
+        public float openingDuration = 2f;
+
+        [Tooltip("Fixed ending story length in seconds before the success/failure check.")]
+        [Min(0f)]
+        public float endingDuration = 3f;
+
+        /// <summary>Duration of the adjustable middle nodes only (excludes opening and ending).</summary>
         public float TotalDuration
         {
             get
@@ -45,13 +63,13 @@ namespace TimelineJam
         public string nodeId;
 
         [Min(0f)]
-        [Tooltip("Length of this node in seconds. All timeline animations must match the total duration.")]
-        public float duration = 1f;
+        [Tooltip("Length of this slot in seconds. All timeline animations must match the total duration.")]
+        public float duration = 3f;
 
-        [Tooltip("The only correct timeline id for this node.")]
+        [Tooltip("The only correct timeline id for this slot.")]
         public string correctTimelineId;
 
-        [Tooltip("Flags raised when the player enters this node with the correct timeline.")]
+        [Tooltip("Flags raised in this run when the player enters this slot with the correct timeline.")]
         public List<string> flagsToRaise = new List<string>();
     }
 

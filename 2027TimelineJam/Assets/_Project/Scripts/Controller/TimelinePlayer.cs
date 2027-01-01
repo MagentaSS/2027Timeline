@@ -64,60 +64,98 @@ namespace TimelineJam
                 return;
             }
             if (!bindingsBuilt) RebuildLookup();
-
             normalizedStart = Mathf.Clamp01(normalizedStart);
             if (timeline.tracks == null) return;
 
             for (int i = 0; i < timeline.tracks.Count; i++)
             {
-                ElementTrackConfig track = timeline.tracks[i];
-                if (track == null || string.IsNullOrEmpty(track.elementId)) continue;
-                if (string.IsNullOrEmpty(track.stateName))
-                {
-                    Debug.LogWarning($"[TimelinePlayer] Timeline '{timeline.id}' has an empty state name for element '{track.elementId}'.", this);
-                    continue;
-                }
-
                 Animator animator;
-                if (!animatorsByElement.TryGetValue(track.elementId, out animator) || animator == null)
-                {
-                    Debug.LogWarning($"[TimelinePlayer] No Animator binding for element '{track.elementId}' (timeline '{timeline.id}').", this);
-                    continue;
-                }
-
-                if (animator.runtimeAnimatorController == null)
-                {
-                    Debug.LogWarning($"[TimelinePlayer] Element '{track.elementId}' has no AnimatorController.", this);
-                    continue;
-                }
-                if (track.layer < 0 || track.layer >= animator.layerCount)
-                {
-                    Debug.LogWarning($"[TimelinePlayer] Layer {track.layer} does not exist on element '{track.elementId}' (timeline '{timeline.id}').", this);
-                    continue;
-                }
-                int stateHash = Animator.StringToHash(track.stateName);
-                if (!animator.HasState(track.layer, stateHash))
-                {
-                    Debug.LogWarning($"[TimelinePlayer] State '{track.stateName}' does not exist on element '{track.elementId}' layer {track.layer} (timeline '{timeline.id}').", this);
-                    continue;
-                }
-
-                // The object does not exist right now, so its animation is not shown.
-                if (!animator.gameObject.activeInHierarchy)
-                {
-                    if (logPlayback)
-                        Debug.Log($"[TimelinePlayer] Skip inactive element '{track.elementId}' for timeline '{timeline.id}'.");
-                    continue;
-                }
+                int stateHash;
+                if (!TryGetPlayableTrack(timeline.tracks[i], timeline, out animator, out stateHash)) continue;
 
                 animator.speed = 1f;
-                animator.Play(stateHash, track.layer, normalizedStart);
+                animator.Play(stateHash, timeline.tracks[i].layer, normalizedStart);
 
                 if (logPlayback)
                 {
-                    Debug.Log($"[TimelinePlayer] Play '{track.elementId}' state '{track.stateName}' at {normalizedStart:F3} (timeline '{timeline.id}').", this);
+                    Debug.Log($"[TimelinePlayer] Play '{timeline.tracks[i].elementId}' state '{timeline.tracks[i].stateName}' at {normalizedStart:F3} (timeline '{timeline.id}').", this);
                 }
             }
+        }
+
+        /// <summary>
+        /// Show a single still frame of the timeline at normalizedStart and freeze it.
+        /// Used while the player inspects a slot in the Choosing phase.
+        /// </summary>
+        public void ShowFrame(TimelineConfig timeline, float normalizedStart)
+        {
+            if (timeline == null)
+            {
+                Debug.LogWarning("[TimelinePlayer] ShowFrame called with a null timeline.", this);
+                return;
+            }
+            if (!bindingsBuilt) RebuildLookup();
+            normalizedStart = Mathf.Clamp01(normalizedStart);
+            if (timeline.tracks == null) return;
+
+            for (int i = 0; i < timeline.tracks.Count; i++)
+            {
+                Animator animator;
+                int stateHash;
+                if (!TryGetPlayableTrack(timeline.tracks[i], timeline, out animator, out stateHash)) continue;
+
+                animator.speed = 0f;
+                animator.Play(stateHash, timeline.tracks[i].layer, normalizedStart);
+                animator.Update(0f);
+
+                if (logPlayback)
+                {
+                    Debug.Log($"[TimelinePlayer] Frame '{timeline.tracks[i].elementId}' state '{timeline.tracks[i].stateName}' at {normalizedStart:F3} (timeline '{timeline.id}').", this);
+                }
+            }
+        }
+
+        private bool TryGetPlayableTrack(ElementTrackConfig track, TimelineConfig timeline, out Animator animator, out int stateHash)
+        {
+            animator = null;
+            stateHash = 0;
+
+            if (track == null || string.IsNullOrEmpty(track.elementId)) return false;
+            if (string.IsNullOrEmpty(track.stateName))
+            {
+                Debug.LogWarning($"[TimelinePlayer] Timeline '{timeline.id}' has an empty state name for element '{track.elementId}'.", this);
+                return false;
+            }
+            if (!animatorsByElement.TryGetValue(track.elementId, out animator) || animator == null)
+            {
+                Debug.LogWarning($"[TimelinePlayer] No Animator binding for element '{track.elementId}' (timeline '{timeline.id}').", this);
+                return false;
+            }
+            if (animator.runtimeAnimatorController == null)
+            {
+                Debug.LogWarning($"[TimelinePlayer] Element '{track.elementId}' has no AnimatorController.", this);
+                return false;
+            }
+            if (track.layer < 0 || track.layer >= animator.layerCount)
+            {
+                Debug.LogWarning($"[TimelinePlayer] Layer {track.layer} does not exist on element '{track.elementId}' (timeline '{timeline.id}').", this);
+                return false;
+            }
+
+            stateHash = Animator.StringToHash(track.stateName);
+            if (!animator.HasState(track.layer, stateHash))
+            {
+                Debug.LogWarning($"[TimelinePlayer] State '{track.stateName}' does not exist on element '{track.elementId}' layer {track.layer} (timeline '{timeline.id}').", this);
+                return false;
+            }
+
+            if (!animator.gameObject.activeInHierarchy)
+            {
+                if (logPlayback)
+                    Debug.Log($"[TimelinePlayer] Skip inactive element '{track.elementId}' for timeline '{timeline.id}'.");
+                return false;
+            }
+            return true;
         }
 
         /// <summary>

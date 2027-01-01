@@ -12,43 +12,81 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 879f4c568cba5bb4488aeaaac499e7bc, type: 3}
   m_Name: PrototypeLevel
   m_EditorClassIdentifier: 
-  levelId: prototype
+  levelId: prototype_keys
+  initialOrder:
+  - B
+  - C
+  - A
+  - E
+  - D
   nodes:
-  - nodeId: node_0_arrival
-    duration: 1
-    correctTimelineId: A
-    flagsToRaise:
-    - flag_0_spear
-  - nodeId: node_1_middle
-    duration: 1
+  - nodeId: slot_1
+    duration: 3
     correctTimelineId: B
     flagsToRaise:
-    - flag_1_shield
-  - nodeId: node_2_final
-    duration: 1
+    - KeyB
+  - nodeId: slot_2
+    duration: 3
+    correctTimelineId: C
+    flagsToRaise:
+    - KeyC
+  - nodeId: slot_3
+    duration: 3
+    correctTimelineId: E
+    flagsToRaise:
+    - KeyE
+  - nodeId: slot_4
+    duration: 3
     correctTimelineId: A
     flagsToRaise:
-    - flag_2_crown
+    - KeyA
+  - nodeId: slot_5
+    duration: 3
+    correctTimelineId: D
+    flagsToRaise:
+    - KeyD
   timelines:
   - id: A
     displayName: A
     tracks:
-    - elementId: hero
-      stateName: TimelineA
-      layer: 0
-    - elementId: spear
-      stateName: SpearA
+    - elementId: key
+      stateName: KeyA
       layer: 0
   - id: B
     displayName: B
     tracks:
-    - elementId: hero
-      stateName: TimelineB
+    - elementId: key
+      stateName: KeyB
       layer: 0
-    - elementId: spear
-      stateName: SpearB
+  - id: C
+    displayName: C
+    tracks:
+    - elementId: key
+      stateName: KeyC
       layer: 0
+  - id: D
+    displayName: D
+    tracks:
+    - elementId: key
+      stateName: KeyD
+      layer: 0
+  - id: E
+    displayName: E
+    tracks:
+    - elementId: key
+      stateName: KeyE
+      layer: 0
+  flagIds:
+  - KeyA
+  - KeyB
+  - KeyC
+  - KeyD
+  - KeyE
   requiredFlags:
-  - flag_0_spear
-  - flag_1_shield
-  - flag_2_crown
+  - KeyA
+  - KeyB
+  - KeyC
+  - KeyD
+  - KeyE
+  openingDuration: 2
+  endingDuration: 3
