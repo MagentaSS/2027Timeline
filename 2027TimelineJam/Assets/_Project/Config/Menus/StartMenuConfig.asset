@@ -14,16 +14,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   kicker: 2027 TIMELINE
   title: "\u65F6\u95F4\u8F74"
-  hint: "\u5DE6\u53F3\u62D6\u52A8\u5207\u6362 \xB7 \u5355\u51FB\u5207\u7247\u76F4\u63A5\u8FDB\u5165"
+  hint: "\u70B9\u51FB\u7BAD\u5934\u5207\u6362 \xB7 \u70B9\u51FB\u4E2D\u95F4\u8FDB\u5165"
   backgroundSprite: {fileID: 21300000, guid: 2a56118ab4e93f24b945b3c3c73f3640, type: 3}
   initialIndex: 0
   options:
   - id: start
     label: "\u5F00\u59CB"
     subtitle: START
+    icon: {fileID: 1387854885, guid: 26d846f59bf0a664bbcb107ee0547995, type: 3}
   - id: settings
     label: "\u8BBE\u7F6E"
     subtitle: SETTINGS
+    icon: {fileID: -1747650743, guid: 26d846f59bf0a664bbcb107ee0547995, type: 3}
   - id: exit
     label: "\u9000\u51FA"
     subtitle: EXIT
+    icon: {fileID: -1885372329, guid: 26d846f59bf0a664bbcb107ee0547995, type: 3}

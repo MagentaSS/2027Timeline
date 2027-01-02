@@ -26,8 +26,8 @@
   - `SlotCard.prefab` / `LockedSlotCard.prefab`：可交换卡片和锁定卡片。
 - HUD 的全屏背景放在 `GameHudPanel` 的最底层（`AmbientBackdrop`，核心场景和 UI 在它之上）；背景 Image 挂 `Assets/_Project/UI/Materials/BackdropBlur.mat`，shader 是 `Assets/_Project/UI/Shaders/UIBackdropBlur.shader`（基于 UI/Default 的单 pass 21 抽样高斯模糊，兼容 `RectMask2D`；`_BlurRadius` 是以源贴图像素计的 sigma，默认 6；`_TexelSize` 由 `AmbientBackdropView.Bind` 按当前背景贴图写入）。不要改回相机、RenderTexture 或后处理；原来的颗粒覆盖层 `FrostedGlass` / `FrostedGlassOverlay.png` 已删除。`StageBackground`、`TopPanel`、`BottomPanel`、`BottomPanel/AltRow` 的实底保持透明，只留有用的 UI。直接叠在背景上的 TMP 文字用浅色（`#FCF8ED` / `#E6DCC6` / `#F4CE84`），米黄底卡片/按钮内部仍用深色；`SelectionUI` 里每帧覆盖格数标签颜色和富文本前缀色的地方要同步保持浅色，否则 Prefab 里的 TMP 颜色会被盖回深色。
 - 当前总菜单 Prefab（`Assets/_Project/UI/Prefabs/`）：
-  - `StartMenuPanel.prefab`：横向循环切片轮盘，根节点挂 `StartMenuView`。
-  - `StartMenuOption.prefab`：单个菜单切片。
+  - `StartMenuPanel.prefab`：开始菜单，根节点挂 `StartMenuView`；三枚圆形选项 + 左右箭头 + 底部时间轴/游标。
+  - `StartMenuOption.prefab`：单个圆形选项按钮；图标由 `StartMenuConfig.options[i].icon` 指定。
 - 总菜单和关卡必须是**独立场景**：`Assets/Scenes/StartMenu.unity` 是总菜单场景（Build Settings 第 0 位），`Assets/Scenes/Prototype.unity` 是关卡场景。不要把总菜单挂到关卡 Canvas 里。
 - 总菜单 `开始` 加载 `Prototype` 场景；`退出` 结束运行；`设置` 目前只有事件入口，设置面板内容待做。
 - 关卡差异必须通过数据资产注入，不要把某一关的标题、规则、图标、场景图写死进 UI 脚本：
@@ -79,17 +79,15 @@
   - 通关要求当前轮的 `Seed / Well / Stone / FireTaken / Gate`；`Bloom` 由 `Stone` 间接要求。
 - 到期联动规则在 `LevelConfig.flagExpiryRules` 里配置。
 
-## 总菜单轮盘
+## 总菜单（开始菜单）
 
-- 总菜单是独立场景；切片（当前“开始 / 设置 / 退出”）来自 `StartMenuConfig.asset`，Prefab 里预留 5 个 `StartMenuOption` 实例，目前启用 3 个，其余隐藏。
-- 交互要求：
-  - 横向拖动切片，跟手平滑移动。
-  - 松手后用缓动吸附到最近选项。
-  - 左右循环：从左边滑出的切片从右边淡入。
-  - 单击切片直接触发对应选项；拖动后不能误触发点击。
-- 中间选择框必须**只有轮廓、中间透明**；当前实现是 4 条 4px 的 UGUI `Image` 边条（上/下/左/右），不是带填充的框，也不是带 `Outline` 的实心 Image。不要重新引入填充。
-- 画面结构：标题（当前占位 `时间轴`，上方小字 `2027 TIMELINE`）、居中向下指示三角、横向切片、选择框、底部操作提示。标题/背景/选项都可在 `StartMenuConfig.asset` 改。
-- 开始菜单没有关卡 Canvas 或 LevelController；`StartMenuFlow` 只负责选项事件、加载 `Prototype` 场景或退出。
+- 总菜单是独立场景；选项（当前“开始 / 设置 / 退出”）来自 `StartMenuConfig.asset`，每个选项用 `icon` 指定圆形图标；Prefab 里预留 5 个 `StartMenuOption` 实例，目前启用 3 个，其余隐藏。当前映射：开始 = `MainMenuItems_5`（双竖条圆钮）、设置 = `MainMenuItems_1`（齿轮）、退出 = `MainMenuItems_0`（电源）。素材源 `Assets/_Project/Art/MainMenu/MainMenuItems.png` 已经是切好的 Sprite Multiple（子精灵 `_0`~`_6`，`maxTextureSize 8192`），直接用，不要重复切图。
+- 交互：拖拽轮盘已去掉；点击 `Carousel/PreviousButton` / `NextButton`（`MainMenuItems_4` / `_6`）左右循环切换，只有停在中间且吸附完成的选项能点击进入，两侧选项只展示不响应。`StartMenuView` 在 Awake 里绑定这两个 Button。
+- 三枚圆形选项紧挨成一组：`m_optionSpacing = 170`，左右箭头贴在组的两侧（±296）。中间选项 1.08 倍、alpha 1；两侧 0.92 倍、alpha 约 0.76（沿用原来的淡出/变暗公式，`CanvasGroup.blocksRaycasts` 跟随 alpha）。不要改回整屏分散排布。
+- 旧的 `SelectionFrame`（方形轮廓）和 `SelectionPointer`（向下三角）已隐藏，不要再启用；旧的拖拽说明已更新为“点击箭头切换 · 点击中间进入”。
+- 底部 `Timeline`（`MainMenuItems_3`）贴屏幕底、全屏宽，参考高度 82；`Marker`（`MainMenuItems_2`）挂在其下，起始 `anchoredPosition=(0,116)` 相对时间轴左下角，即**中心对齐画面左缘、只露右半边**。背景循环接入后，游标要和背景/前景（同速）用同一个循环进度向右移动，到头瞬间回到最左；目前背景/玩家/前景未接入，游标静止在起点。
+- 开始菜单没有关卡 Canvas 或 LevelController；`StartMenuFlow` 只负责选项事件、加载 `Prototype` 场景或退出；设置面板内容待做。
+- 当前旧的封面背景、`2027 TIMELINE` 小字、标题“时间轴”和底部提示仍是占位；新背景/前景/玩家素材到位后再替换。画面结构按策划示意图：标题居中，中间一排 `← 退出 开始 设置 →`，底部时间轴。
 
 ## 已确认的缺项（不要误以为已完成）
 
@@ -100,12 +98,13 @@
 - 规则事件仍是月亮关卡专用（`seed/well/stone/fire/gate` 事件和对应 flag）；关卡表现层已数据化，但关卡机制若要换成别的谜题，需要再做通用规则配置或按关卡规则组件。
 - 多关卡选择/继续游戏/进度保存还没做；开始菜单的 `开始` 现在只加载 `Prototype`，后续可替换为选关流程。
 - HUD 固定 5 张卡片和 5 个槽位标签；若未来关卡不是 5 格，需要准备 Prefab 变体或对应扩展。
+- 开始菜单的滚动背景/前景、玩家占位和游标随背景循环同步尚未接入；当前游标静止在起点，旧封面背景/标题仍作占位。
 
 ## 工作方式与验证
 
 - 改 UI/PreFab 后，先用 Unity 编辑器/UGUI 资产验证，再进 Play 看实际画面；必要时用 CUA 看用户当前 Unity 窗口，不要只凭截图或记忆猜。
 - 改逻辑或构建 Prefab 前先退出 Play，避免在 Play 中删除/重编译脚本造成 domain reload、missing script 和误判；先编译到 0 error，再运行。
 - 运行/退出 Play 时如果 MCP 断线，等待几秒重试；不要重新开始替换服务器。用户窗口可能正在操作，不要抢焦点；需要改编辑器视图设置优先查 Unity 内部属性或用 CUA 的只读方式确认。
-- 每次改完至少检查 Unity Console 的 error/warning；关键流程（开始菜单拖拽/吸附/切场景、封面、规则弹窗、预览、正式运行成功/失败）要实际跑过。
+- 每次改完至少检查 Unity Console 的 error/warning；关键流程（开始菜单箭头切换/仅中间项进入/切场景、封面、规则弹窗、预览、正式运行成功/失败）要实际跑过。
 - 用矩阵验证月亮规则：静夜 3 解、风夜 1 解、种子/浇水不可颠倒、火种到期、跨轮清空。
 - 保持轻量：不要为了“以后可能用得上”加复杂抽象；但涉及多关卡复用时优先数据驱动和 Prefab 化。

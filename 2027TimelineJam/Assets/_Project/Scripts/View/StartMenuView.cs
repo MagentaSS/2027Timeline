@@ -2,14 +2,13 @@ using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace TimelineJam
 {
     /// <summary>
-    /// 横向循环切片轮盘：切片跟手拖动，松手吸附最近项，滑出去的切片从另一侧淡入。
-    /// 所有切片都是 StartMenuPanel Prefab 里摆好的 StartMenuOptionView 实例，不在运行时创建 UI。
+    /// 开始菜单的循环选项：左右箭头切换，只有停在中间的那一项可以点击进入。
+    /// 所有选项节点都是 StartMenuPanel Prefab 里摆好的 StartMenuOptionView 实例，不在运行时创建 UI。
     /// </summary>
     public class StartMenuView : MonoBehaviour
     {
@@ -18,22 +17,19 @@ namespace TimelineJam
         [SerializeField] private TMP_Text m_title;
         [SerializeField] private TMP_Text m_hint;
         [SerializeField] private Image m_background;
+        [SerializeField] private Button m_previousButton;
+        [SerializeField] private Button m_nextButton;
         [SerializeField] private List<StartMenuOptionView> m_options = new List<StartMenuOptionView>();
-        [Min(1f)] [SerializeField] private float m_optionSpacing = 470f;
+        [Min(1f)] [SerializeField] private float m_optionSpacing = 170f;
         [Min(0.01f)] [SerializeField] private float m_snapSmoothTime = 0.18f;
 
         public event Action<string> OptionActivated;
 
-        private Canvas m_canvas;
         private int m_activeCount;
         private float m_scroll;
         private float m_targetScroll;
         private float m_snapVelocity;
-        private bool m_dragging;
         private bool m_snapping;
-        private bool m_didDrag;
-        private float m_pointerStartX;
-        private float m_dragStartScroll;
 
         public int SelectedIndex
         {
@@ -58,8 +54,15 @@ namespace TimelineJam
 
         private void Awake()
         {
-            m_canvas = GetComponentInParent<Canvas>();
             if (m_config != null) Bind(m_config);
+            if (m_previousButton != null) m_previousButton.onClick.AddListener(SelectPrevious);
+            if (m_nextButton != null) m_nextButton.onClick.AddListener(SelectNext);
+        }
+
+        private void OnDestroy()
+        {
+            if (m_previousButton != null) m_previousButton.onClick.RemoveListener(SelectPrevious);
+            if (m_nextButton != null) m_nextButton.onClick.RemoveListener(SelectNext);
         }
 
         public void Bind(StartMenuConfig config)
@@ -90,7 +93,7 @@ namespace TimelineJam
                 if (option == null) continue;
                 bool active = i < m_activeCount;
                 option.gameObject.SetActive(active);
-                if (active) option.Bind(config.options[i].label, config.options[i].subtitle);
+                if (active) option.Bind(config.options[i].icon);
             }
 
             if (m_activeCount <= 0)
@@ -98,22 +101,20 @@ namespace TimelineJam
                 m_scroll = 0f;
                 m_targetScroll = 0f;
                 m_snapping = false;
-                m_dragging = false;
+                m_snapVelocity = 0f;
                 return;
             }
 
             m_scroll = Mathf.Repeat(config.initialIndex, m_activeCount);
             m_targetScroll = m_scroll;
             m_snapping = false;
-            m_dragging = false;
-            m_didDrag = false;
             m_snapVelocity = 0f;
             LayoutOptions();
         }
 
         private void Update()
         {
-            if (m_activeCount <= 0 || m_dragging || !m_snapping) return;
+            if (m_activeCount <= 0 || !m_snapping) return;
 
             m_scroll = Mathf.SmoothDamp(
                 m_scroll, m_targetScroll, ref m_snapVelocity,
@@ -152,47 +153,31 @@ namespace TimelineJam
             }
         }
 
-        public void NotifyPointerDown()
+        public void SelectPrevious()
         {
-            m_didDrag = false;
+            StepSelection(-1);
         }
 
-        public void BeginDrag(PointerEventData eventData)
+        public void SelectNext()
+        {
+            StepSelection(1);
+        }
+
+        private void StepSelection(int direction)
         {
             if (m_activeCount < 2) return;
-            m_dragging = true;
-            m_snapping = false;
-            m_didDrag = true;
-            m_snapVelocity = 0f;
-            m_pointerStartX = eventData.position.x;
-            m_dragStartScroll = m_scroll;
-        }
-
-        public void Drag(PointerEventData eventData)
-        {
-            if (!m_dragging) return;
-            float canvasScale = m_canvas != null ? m_canvas.scaleFactor : 1f;
-            if (canvasScale <= 0.0001f) canvasScale = 1f;
-            float pixelDelta = eventData.position.x - m_pointerStartX;
-            float canvasDelta = pixelDelta / canvasScale;
-            m_scroll = m_dragStartScroll - canvasDelta / Mathf.Max(1f, m_optionSpacing);
-            LayoutOptions();
-        }
-
-        public void EndDrag(PointerEventData eventData)
-        {
-            if (!m_dragging) return;
-            m_dragging = false;
-            m_targetScroll = Mathf.Round(m_scroll);
-            m_snapVelocity = 0f;
+            // 连续点击时以目标格为基准继续走，避免基于尚未完成的中间位置回弹。
+            m_targetScroll = Mathf.Round(m_targetScroll) + direction;
             m_snapping = true;
+            m_snapVelocity = 0f;
         }
 
         public void ClickOption(StartMenuOptionView option)
         {
-            if (m_didDrag) return;
+            // 只有停在中间且已经吸附完成的选项可以进入；两侧半露的选项只作展示。
+            if (m_snapping) return;
             int index = m_options.IndexOf(option);
-            if (index >= 0 && index < m_activeCount) ActivateOption(index);
+            if (index >= 0 && index == SelectedIndex) ActivateOption(index);
         }
 
         /// <summary>Trigger an option directly. Kept public for keyboard/automation and future flow code.</summary>

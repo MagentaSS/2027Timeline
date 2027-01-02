@@ -33,15 +33,15 @@ Unity 项目工程位于 [`2027TimelineJam/`](2027TimelineJam/)。
 - `StagePanel.prefab`：中央场景面板，`StagePanelView` 负责场景图、观察徽标和读白。
 - `SlotCard.prefab` / `LockedSlotCard.prefab`：时间线里的可交换卡片和锁定卡片。
 - `Assets/_Project/Config/Presentations/MoonPresentation.asset`：月亮关卡的封面、规则、地点图标、5×5 场景图和对白/结果文案。规则仍放在 `LevelConfig`。
-- `StartMenuPanel.prefab`：独立总菜单场景用的横向循环切片轮盘；`StartMenuView` 处理拖拽、松手吸附、左右循环淡入和单击触发。
-- `StartMenuOption.prefab`：菜单里的单个切片（当前：开始 / 设置 / 退出）。
+- `StartMenuPanel.prefab`：独立总菜单场景；`StartMenuView` 处理三枚圆形选项按钮的循环切换、只有中间项可点击进入，以及左右箭头和时间轴/游标的绑定。
+- `StartMenuOption.prefab`：菜单里的单个圆形选项按钮（当前：开始 / 设置 / 退出；图标由 `StartMenuConfig.options[i].icon` 指定）。
 - `Assets/_Project/Config/Menus/StartMenuConfig.asset`：菜单标题、背景和选项文案。
 
 关卡 HUD 的最底部是 `AmbientBackdrop`：用固定的全屏场景图（`LevelPresentation.ambientBackgroundSprite`，当前先用月亮关的 `opening` 图兜底）通过 `RectMask2D` + `AspectRatioFitter` 铺满屏幕并裁切，Image 挂 `Assets/_Project/UI/Materials/BackdropBlur.mat`（`Assets/_Project/UI/Shaders/UIBackdropBlur.shader`，基于 UI/Default 的单 pass 21 抽样高斯模糊，`_BlurRadius` 是以源贴图像素计的 sigma，默认 6）做真正的虚化。它只在核心场景和 UI 之下，不影响场景和 UI；原来的 `FrostedGlass` 覆盖层和 `FrostedGlassOverlay.png` 已删除。`StageBackground`、`TopPanel`、`BottomPanel` 以及 `BottomPanel/AltRow` 原来的实底都已改为透明，只保留标题、按钮、时间格、读数和提示等有用的 UI；直接叠在背景上的 TMP 文字（标题、格数标签、月花/火种状态、意图/提示、时间）改用浅色，米黄底卡片和按钮内部仍是原来的深色字。
 
 ## 开始菜单场景
 
-总菜单是独立场景 `Assets/Scenes/StartMenu.unity`，Build Settings 中排在第 0 位，进入 Play 或打包后先看到它。开始菜单场景只挂 `StartMenuPanel` Prefab 实例和 `StartMenuFlow`，不包含关卡 Canvas。`开始` 会加载 `Assets/Scenes/Prototype.unity`，`退出` 会结束运行；`设置` 目前只留了事件入口，设置面板内容待定。
+总菜单是独立场景 `Assets/Scenes/StartMenu.unity`，Build Settings 中排在第 0 位，进入 Play 或打包后先看到它。开始菜单场景只挂 `StartMenuPanel` Prefab 实例和 `StartMenuFlow`，不包含关卡 Canvas。`开始` 会加载 `Assets/Scenes/Prototype.unity`，`退出` 会结束运行；`设置` 目前只留了事件入口，设置面板内容待定。选项已换成三枚紧挨在一起的圆形图标按钮（素材来自 `Assets/_Project/Art/MainMenu/MainMenuItems.png` 已切好的子精灵），左右各一个箭头按钮循环切换，只有停在中间的选项能点击进入；两侧选项保留原来的淡出/变暗效果。底部加了铺满屏幕宽度的时间轴和游标，游标起点中心对齐画面左缘（只露右半边）；背景/前景滚动、玩家和游标随滚动同步尚未接入，旧的封面背景、标题和提示暂作占位。
 
 如果 Game 视图文字发虚，先检查 Game 视图菜单里的 **Low Resolution Aspect Ratios** 是否关闭，以及 Scale 是否过大；项目内的 CanvasScaler 和 TMP 字体不需要为了编辑器缩放而改。
 

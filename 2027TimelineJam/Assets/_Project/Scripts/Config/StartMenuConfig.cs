@@ -11,7 +11,7 @@ namespace TimelineJam
         [Header("Header")]
         public string kicker = "2027 TIMELINE";
         public string title = "时间轴";
-        [TextArea] public string hint = "左右拖动切换 · 单击切片直接进入";
+        [TextArea] public string hint = "点击箭头切换 · 点击中间进入";
         public Sprite backgroundSprite;
 
         [Header("Options")]
@@ -26,5 +26,7 @@ namespace TimelineJam
         public string id;
         public string label;
         public string subtitle;
+        [Tooltip("圆形选项按钮的图标；没有图标时保留 Prefab 里的默认图。")]
+        public Sprite icon;
     }
 }
