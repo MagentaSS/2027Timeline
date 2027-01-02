@@ -147,7 +147,7 @@ namespace TimelineJam
                 float depthDim = Mathf.Lerp(1f, 0.62f, Mathf.InverseLerp(0.7f, fadeEnd, abs));
                 float alpha = edgeFade * depthDim;
                 float scale = Mathf.Lerp(1.08f, 0.92f, Mathf.Clamp01(abs));
-                option.SetVisual(new Vector2(offset * m_optionSpacing, 0f), scale, alpha);
+                option.SetVisual(new Vector2(offset * m_optionSpacing, 0f), scale, alpha, offset);
             }
         }
 
