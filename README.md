@@ -37,6 +37,8 @@ Unity 项目工程位于 [`2027TimelineJam/`](2027TimelineJam/)。
 - `StartMenuOption.prefab`：菜单里的单个切片（当前：开始 / 设置 / 退出）。
 - `Assets/_Project/Config/Menus/StartMenuConfig.asset`：菜单标题、背景和选项文案。
 
+关卡 HUD 的最底部现在还有两层背景：`AmbientBackdrop` 用固定的全屏场景图（`LevelPresentation.ambientBackgroundSprite`，当前先用月亮关的 `opening` 图兜底）通过 `RectMask2D` + `AspectRatioFitter` 铺满屏幕并裁切；上面是 `FrostedGlass`（`FrostedGlassOverlay.png`，约 12% 透明度的颗粒覆盖层）。两层都在核心场景和 UI 之下；`StagePanel` 原来的实底已改为透明，背景会在场景两侧和 UI 边缘露出来。
+
 ## 开始菜单场景
 
 总菜单是独立场景 `Assets/Scenes/StartMenu.unity`，Build Settings 中排在第 0 位，进入 Play 或打包后先看到它。开始菜单场景只挂 `StartMenuPanel` Prefab 实例和 `StartMenuFlow`，不包含关卡 Canvas。`开始` 会加载 `Assets/Scenes/Prototype.unity`，`退出` 会结束运行；`设置` 目前只留了事件入口，设置面板内容待定。

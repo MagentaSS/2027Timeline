@@ -25,6 +25,8 @@ namespace TimelineJam
         [TextArea(4, 10)] public string rulesBody;
 
         [Header("Stage sprites")]
+        [Tooltip("固定的大背景底图，铺满屏幕并裁切；不随当前格变化。")]
+        public Sprite ambientBackgroundSprite;
         public Sprite openingSprite;
         public Sprite endingWinSprite;
         public Sprite endingFailSprite;

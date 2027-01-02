@@ -17,6 +17,7 @@ namespace TimelineJam
         [SerializeField] private LevelController m_controller;
         [SerializeField] private LevelPresentation m_presentation;
         [SerializeField] private StagePanelView m_stagePanel;
+        [SerializeField] private AmbientBackdropView m_backdrop;
         [SerializeField] private TMP_Text m_titleText;
         [SerializeField] private TMP_Text m_routeStartLabel;
         [SerializeField] private TMP_Text m_routeEndLabel;
@@ -115,6 +116,7 @@ namespace TimelineJam
             m_controller = controller;
             m_presentation = presentation;
             if (m_stagePanel != null) m_stagePanel.Bind(presentation);
+            if (m_backdrop != null) m_backdrop.Bind(presentation);
             if (m_titleText != null && presentation != null) m_titleText.text = presentation.hudTitle ?? string.Empty;
             if (m_routeStartLabel != null && presentation != null) m_routeStartLabel.text = presentation.routeStartLabel ?? string.Empty;
             if (m_routeEndLabel != null && presentation != null) m_routeEndLabel.text = presentation.routeEndLabel ?? string.Empty;
@@ -157,6 +159,7 @@ namespace TimelineJam
             {
                 m_presentation = m_controller.Presentation;
                 if (m_stagePanel != null) m_stagePanel.Bind(m_presentation);
+                if (m_backdrop != null) m_backdrop.Bind(m_presentation);
             }
             LevelConfig config = m_controller.Config;
             if (config == null || config.nodes == null) return;
