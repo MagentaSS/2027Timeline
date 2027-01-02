@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using TMPro;
 using UnityEngine.UI;
 
 namespace TimelineJam
@@ -21,23 +22,23 @@ namespace TimelineJam
 
         [Header("时间线")]
         [SerializeField] private List<SlotCardView> m_cards = new List<SlotCardView>();
-        [SerializeField] private List<Text> m_ageTexts = new List<Text>();
+        [SerializeField] private List<TMP_Text> m_ageTexts = new List<TMP_Text>();
         [SerializeField] private Button m_runButton;
-        [SerializeField] private Text m_runLabel;
+        [SerializeField] private TMP_Text m_runLabel;
         [SerializeField] private Button m_fromStartButton;
         [SerializeField] private Button m_continueButton;
         [SerializeField] private Button m_transportButton;
-        [SerializeField] private Text m_transportLabel;
+        [SerializeField] private TMP_Text m_transportLabel;
 
         [Header("工具栏与配置显示")]
         [SerializeField] private GameObject m_lookGroup;
         [SerializeField] private GameObject m_transportGroup;
-        [SerializeField] private Text m_modeBadge;
-        [SerializeField] private Text m_readout;
-        [SerializeField] private Text m_hint;
-        [SerializeField] private Text m_ageNote;
-        [SerializeField] private Text m_budText;
-        [SerializeField] private Text m_emberText;
+        [SerializeField] private TMP_Text m_modeBadge;
+        [SerializeField] private TMP_Text m_readout;
+        [SerializeField] private TMP_Text m_hint;
+        [SerializeField] private TMP_Text m_ageNote;
+        [SerializeField] private TMP_Text m_budText;
+        [SerializeField] private TMP_Text m_emberText;
 
         [Header("封面 / 玩法弹窗按钮")]
         [SerializeField] private Button m_menuGuideButton;
@@ -51,7 +52,7 @@ namespace TimelineJam
         [SerializeField] private RectTransform m_ghostRect;
         [SerializeField] private Image m_ghostImage;
         [SerializeField] private Image m_ghostIcon;
-        [SerializeField] private Text m_ghostLabel;
+        [SerializeField] private TMP_Text m_ghostLabel;
 
         private static readonly string[] FallbackAgeLabels = { "6 岁", "16 岁", "46 岁", "56 岁", "66 岁" };
 
@@ -85,6 +86,7 @@ namespace TimelineJam
         private void Awake()
         {
             if (m_controller == null) m_controller = GetComponentInParent<LevelController>();
+            if (m_controller == null) m_controller = FindObjectOfType<LevelController>();
             m_canvas = GetComponentInParent<Canvas>();
             if (m_canvas != null)
             {
@@ -179,7 +181,7 @@ namespace TimelineJam
             }
 
             if (m_runLabel != null)
-                m_runLabel.text = underway ? "■ 停止运行" : ended ? "▶ 再运行一次" : "▶ 运行时间轴";
+                m_runLabel.text = underway ? "停止运行" : ended ? "再运行一次" : "运行时间轴";
 
             if (m_lookGroup != null) m_lookGroup.SetActive(editing);
             if (m_ageNote != null) m_ageNote.gameObject.SetActive(editing);

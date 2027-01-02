@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
+using TMPro;
 using UnityEngine.UI;
 
 namespace TimelineJam
@@ -14,7 +15,7 @@ namespace TimelineJam
         [SerializeField] private Image m_background;
         [SerializeField] private Image m_icon;
         [SerializeField] private Outline m_outline;
-        [SerializeField] private Text m_label;
+        [SerializeField] private TMP_Text m_label;
 
         private SelectionUI m_owner;
         private RectTransform m_rectTransform;

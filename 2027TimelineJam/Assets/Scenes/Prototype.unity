@@ -199,7 +199,7 @@ Canvas:
   m_OverridePixelPerfect: 0
   m_SortingBucketNormalizedSize: 0
   m_VertexColorAlwaysGammaSpace: 0
-  m_AdditionalShaderChannelsFlag: 0
+  m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
   m_SortingOrder: 100
@@ -216,7 +216,7 @@ RectTransform:
   m_LocalScale: {x: 0, y: 0, z: 0}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 358610151}
+  - {fileID: 485751258}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -345,7 +345,7 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!1001 &358610150
+--- !u!1001 &485751257
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -446,10 +446,10 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 74556b60cd57f814f9c140e4613784a3, type: 3}
---- !u!224 &358610151 stripped
+--- !u!224 &485751258 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 2755215123588525275, guid: 74556b60cd57f814f9c140e4613784a3, type: 3}
-  m_PrefabInstance: {fileID: 358610150}
+  m_PrefabInstance: {fileID: 485751257}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &619871050
 GameObject:
