@@ -68,7 +68,7 @@ namespace TimelineJam
             if (m_controller != null) m_controller.NewGame();
         }
 
-        private void ShowCover()
+        public void ShowCover()
         {
             CloseRules();
             if (m_controller != null) m_controller.ReturnToEditing();

@@ -33,6 +33,13 @@ Unity 项目工程位于 [`2027TimelineJam/`](2027TimelineJam/)。
 - `StagePanel.prefab`：中央场景面板，`StagePanelView` 负责场景图、观察徽标和读白。
 - `SlotCard.prefab` / `LockedSlotCard.prefab`：时间线里的可交换卡片和锁定卡片。
 - `Assets/_Project/Config/Presentations/MoonPresentation.asset`：月亮关卡的封面、规则、地点图标、5×5 场景图和对白/结果文案。规则仍放在 `LevelConfig`。
+- `StartMenuPanel.prefab`：独立总菜单场景用的横向循环切片轮盘；`StartMenuView` 处理拖拽、松手吸附、左右循环淡入和单击触发。
+- `StartMenuOption.prefab`：菜单里的单个切片（当前：开始 / 设置 / 退出）。
+- `Assets/_Project/Config/Menus/StartMenuConfig.asset`：菜单标题、背景和选项文案。
+
+## 开始菜单场景
+
+总菜单是独立场景 `Assets/Scenes/StartMenu.unity`，Build Settings 中排在第 0 位，进入 Play 或打包后先看到它。开始菜单场景只挂 `StartMenuPanel` Prefab 实例和 `StartMenuFlow`，不包含关卡 Canvas。`开始` 会加载 `Assets/Scenes/Prototype.unity`，`退出` 会结束运行；`设置` 目前只留了事件入口，设置面板内容待定。
 
 如果 Game 视图文字发虚，先检查 Game 视图菜单里的 **Low Resolution Aspect Ratios** 是否关闭，以及 Scale 是否过大；项目内的 CanvasScaler 和 TMP 字体不需要为了编辑器缩放而改。
 
@@ -40,3 +47,4 @@ Unity 项目工程位于 [`2027TimelineJam/`](2027TimelineJam/)。
 
 - [设计说明](DESIGN.md)：玩法逻辑、轻量 MVC 架构、配置结构与运行时流程。
 - [时间轴游戏机制与玩家体验](时间轴游戏机制与玩家体验.md)：月亮落下之前的故事、风夜/静夜规则与玩家体验目标。
+- [AGENTS.md](AGENTS.md)：本地协作约束、UGUI/Prefab 规范、关卡与开始菜单约定。

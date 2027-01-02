@@ -1,0 +1,109 @@
+# AGENTS.md
+
+本文件记录 `2027Timeline` 这个项目的本地约束。后续修改先读这里，再读 `README.md`、`DESIGN.md` 和当前关卡的设计文档。
+
+## 项目与交付
+
+- Unity 版本：`2022.3.62f3c1`；Unity 工程：`2027TimelineJam/`；当前开发分支：`feat/placeholder-prototype`。
+- 小步修改、每次完成一小部分就提交并推送，不要攒一大坨再提交。提交说明要清楚。
+- 必须保留并提交 Unity 自动生成的 `.meta`。
+- 不提交 `Library/`、`Temp/`、`Logs/`、`UserSettings/` 等 Unity 生成目录（规则见 `.gitignore`）。
+- 不要顺手提交与任务无关的 Unity 自动改动，尤其是 `ProjectSettings/ProjectSettings.asset`、`QualitySettings.asset`；除非这次任务明确要改它们。
+- 不要改动或删除任务之外的用户文件；覆盖文件前先读当前内容。工作区外/未确认的文件不要碰。
+- 临时 Editor 构建脚本不能留在 `Assets/` 里提交：用完备份到系统 Temp 后删除脚本、`.meta` 和空目录。它们只用于离线批量生成 Prefab，不是游戏运行时的一部分。
+
+## UI / UGUI 硬约束
+
+- **UI 必须在 Unity 的 UGUI / Prefab 资产里搭建；运行时代码不能创建 UI 节点。** 禁止在运行时用 `new GameObject`、`AddComponent<...>`、`Instantiate` 等方式拼 UI。
+- 运行时视图脚本只做：序列化引用绑定、文本/状态刷新、按钮事件转发、已有节点的显示隐藏和动画参数更新。
+- 完整界面必须作为 Prefab 资产存在，场景里只放 Prefab 实例；不要回到运行时拼界面。
+- 当前关卡 UI 的 Prefab 结构（`Assets/_Project/UI/Prefabs/`）：
+  - `TimelineUI.prefab`：单关 UI 总装，根节点挂 `LevelScreenUI`。
+  - `CoverPanel.prefab`：封面屏幕。
+  - `RulesDialog.prefab`：玩法弹窗。
+  - `GameHudPanel.prefab`：玩法 HUD，根节点挂 `SelectionUI`。
+  - `StagePanel.prefab`：中间场景面板，挂 `StagePanelView`。
+  - `SlotCard.prefab` / `LockedSlotCard.prefab`：可交换卡片和锁定卡片。
+- 当前总菜单 Prefab（`Assets/_Project/UI/Prefabs/`）：
+  - `StartMenuPanel.prefab`：横向循环切片轮盘，根节点挂 `StartMenuView`。
+  - `StartMenuOption.prefab`：单个菜单切片。
+- 总菜单和关卡必须是**独立场景**：`Assets/Scenes/StartMenu.unity` 是总菜单场景（Build Settings 第 0 位），`Assets/Scenes/Prototype.unity` 是关卡场景。不要把总菜单挂到关卡 Canvas 里。
+- 总菜单 `开始` 加载 `Prototype` 场景；`退出` 结束运行；`设置` 目前只有事件入口，设置面板内容待做。
+- 关卡差异必须通过数据资产注入，不要把某一关的标题、规则、图标、场景图写死进 UI 脚本：
+  - `LevelConfig`：规则、初始排列、节点时长、flag、风力和结算条件。
+  - `LevelPresentation`：封面、规则文案、地点图标、各地点五格场景图（含风夜变体）、读白/失败文案、结算文案。
+  - 当前月亮实例：`Assets/_Project/Config/Presentations/MoonPresentation.asset`。
+- `LevelScreenUI` 负责封面/HUD/规则弹窗切换；`SelectionUI` 只做玩法 HUD；`CoverView`、`RulesDialogView`、`StagePanelView`、`StartMenuView` 各自只绑定自己的内容。
+- 遵循项目既有的 Unity 组织方式和 `TurnJam_26/Assets/HotelUI` 的做法：组件序列化引用放 Prefab/场景里，字体放 `Fonts/`，界面/逻辑分离。
+- 字段用 `m_` 前缀；`[SerializeField] private`；中文注释解释“为什么”；模块清晰但不要过度设计。
+
+## 文本与清晰度
+
+- 只用 **TextMeshProUGUI / TMP_Text**，不要使用 legacy `UnityEngine.UI.Text`。
+- 字体资源：
+  - 标题/封面/读白：`Assets/_Project/UI/Fonts/JournalSerif SDF.asset`（源字体 `JournalSerif.ttf`，OFL）。
+  - 正文/卡片/按钮：`Assets/_Project/UI/Fonts/PlaceholderCJK SDF.asset`（源字体 `PlaceholderCJK.ttf`，SimHei，复用自 `TurnJam_26`）。
+  - TMP Essential Resources 在 `Assets/TextMesh Pro/`。
+- 不要在 UI 里使用 SimHei 没有的箭头/符号（例如 `▶`、`↶`、`▷` 等），会显示方框；按钮用中文文字。
+- CanvasScaler 约定：`Scale With Screen Size`，参考分辨率 `1920×1080`，Match `0.5`，`Dynamic Pixels Per Unit = 3`。
+- 文字发虚时**先检查 Game 视图的显示设置**：`Low Resolution Aspect Ratios` 必须关闭；否则在高 DPI 的 Scale 下会先以低分辨率渲染再放大。不要为了编辑器缩放去改项目的 TMP/CanvasScaler。
+- 当前验证过清晰的 Game 视图状态：`Low Resolution Aspect Ratios = false`，Scale `1.5x` 时实际以 `1464×833` 渲染（此前低分辨率模式是 `976×555` 再放大）。
+
+## 当前月亮关卡（《月亮落下之前》）
+
+- 当前关卡按根目录 `月亮落下之前.html` 和 `时间轴游戏机制与玩家体验.md` 实现；当前原型里不再使用旧的《你怎么没长高》内容。
+- 五个地点/时间线 id：`seed`（花园）、`well`（古井）、`stone`（巨人）、`fire`（祭坛）、`gate`（荆棘门）。
+- 初始排列：`seed, well, stone, fire, gate`。五个时空共 120 种排列。
+- 静夜（风=2）火种撑接下来的 2 格，有 3 解：
+  1. `seed, well, fire, stone, gate`
+  2. `seed, well, fire, gate, stone`
+  3. `seed, fire, well, gate, stone`
+- 风夜（风=1）火种只撑接下来的 1 格，只有 1 解：`seed, well, fire, gate, stone`。
+- 古井浇水后要再走完一整格，下一格月花才盛开（浇水格之后的第 2 格起才可唤醒巨人）。
+- 每次正式运行都会清空上一轮的 flag、物品和结果；排列保留。两轮不能合并通关。
+- 失败后按 HTML 停在结算页，不再 2 秒自动回编辑；这是当前行为。旧需求里的自动返回已被当前 HTML 流程替代。
+- 观察/预览时旅人缺席，只有自然变化；正式运行才会发生旅人交互、物品变化和通关判定。
+
+## Flag 持续时间规则
+
+- 每个 flag 可以带持续时间；用户要求“加个持续时间然后每次行动 -1”。当前实现：
+  - `duration < 0` 表示永久 flag。
+  - `duration > 0` 表示还能撑过多少次后续行动。
+  - 在第 `N` 格获得的定时 flag 不在当格结束时扣减；之后每结束一格行动剩余时间减 1；减到 0 自动移除并触发到期规则。
+- 当前月亮关卡：
+  - `Bud` 到期转为 `Bloom`（`Bud` 持续 1 个后续行动，所以浇水后 2 格月花盛开）。
+  - `Fire` 的持续时间取当前风力：静夜 2，风夜 1；在荆棘门成功烧门时消耗移除；到期则自然消失。
+  - `Seed / Well / Bloom / Stone / FireTaken / Gate` 为永久进度 flag。
+  - 通关要求当前轮的 `Seed / Well / Stone / FireTaken / Gate`；`Bloom` 由 `Stone` 间接要求。
+- 到期联动规则在 `LevelConfig.flagExpiryRules` 里配置。
+
+## 总菜单轮盘
+
+- 总菜单是独立场景；切片（当前“开始 / 设置 / 退出”）来自 `StartMenuConfig.asset`，Prefab 里预留 5 个 `StartMenuOption` 实例，目前启用 3 个，其余隐藏。
+- 交互要求：
+  - 横向拖动切片，跟手平滑移动。
+  - 松手后用缓动吸附到最近选项。
+  - 左右循环：从左边滑出的切片从右边淡入。
+  - 单击切片直接触发对应选项；拖动后不能误触发点击。
+- 中间选择框必须**只有轮廓、中间透明**；当前实现是 4 条 4px 的 UGUI `Image` 边条（上/下/左/右），不是带填充的框，也不是带 `Outline` 的实心 Image。不要重新引入填充。
+- 画面结构：标题（当前占位 `时间轴`，上方小字 `2027 TIMELINE`）、居中向下指示三角、横向切片、选择框、底部操作提示。标题/背景/选项都可在 `StartMenuConfig.asset` 改。
+- 开始菜单没有关卡 Canvas 或 LevelController；`StartMenuFlow` 只负责选项事件、加载 `Prototype` 场景或退出。
+
+## 已确认的缺项（不要误以为已完成）
+
+- 设置面板内容还没做，`设置` 选项只发事件/日志。
+- HTML 里的“保存旅照”未接入。
+- 正式运行中的旅人逐帧行走/交互动画未接入；当前是地点五格定格场景图 + 读白/物品状态更新。
+- HTML 提到的键盘快捷键（Tab/方向键/Space/Esc）未接入 Unity。
+- 规则事件仍是月亮关卡专用（`seed/well/stone/fire/gate` 事件和对应 flag）；关卡表现层已数据化，但关卡机制若要换成别的谜题，需要再做通用规则配置或按关卡规则组件。
+- 多关卡选择/继续游戏/进度保存还没做；开始菜单的 `开始` 现在只加载 `Prototype`，后续可替换为选关流程。
+- HUD 固定 5 张卡片和 5 个槽位标签；若未来关卡不是 5 格，需要准备 Prefab 变体或对应扩展。
+
+## 工作方式与验证
+
+- 改 UI/PreFab 后，先用 Unity 编辑器/UGUI 资产验证，再进 Play 看实际画面；必要时用 CUA 看用户当前 Unity 窗口，不要只凭截图或记忆猜。
+- 改逻辑或构建 Prefab 前先退出 Play，避免在 Play 中删除/重编译脚本造成 domain reload、missing script 和误判；先编译到 0 error，再运行。
+- 运行/退出 Play 时如果 MCP 断线，等待几秒重试；不要重新开始替换服务器。用户窗口可能正在操作，不要抢焦点；需要改编辑器视图设置优先查 Unity 内部属性或用 CUA 的只读方式确认。
+- 每次改完至少检查 Unity Console 的 error/warning；关键流程（开始菜单拖拽/吸附/切场景、封面、规则弹窗、预览、正式运行成功/失败）要实际跑过。
+- 用矩阵验证月亮规则：静夜 3 解、风夜 1 解、种子/浇水不可颠倒、火种到期、跨轮清空。
+- 保持轻量：不要为了“以后可能用得上”加复杂抽象；但涉及多关卡复用时优先数据驱动和 Prefab 化。

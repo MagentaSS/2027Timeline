@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: efa6afd61563b7f499431b9b38dde1cd, type: 3}
+  m_Name: StartMenuConfig
+  m_EditorClassIdentifier: 
+  kicker: 2027 TIMELINE
+  title: "\u65F6\u95F4\u8F74"
+  hint: "\u5DE6\u53F3\u62D6\u52A8\u5207\u6362 \xB7 \u5355\u51FB\u5207\u7247\u76F4\u63A5\u8FDB\u5165"
+  backgroundSprite: {fileID: 21300000, guid: 2a56118ab4e93f24b945b3c3c73f3640, type: 3}
+  initialIndex: 0
+  options:
+  - id: start
+    label: "\u5F00\u59CB"
+    subtitle: START
+  - id: settings
+    label: "\u8BBE\u7F6E"
+    subtitle: SETTINGS
+  - id: exit
+    label: "\u9000\u51FA"
+    subtitle: EXIT
