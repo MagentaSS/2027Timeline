@@ -41,7 +41,7 @@ Unity 项目工程位于 [`2027TimelineJam/`](2027TimelineJam/)。
 
 ## 开始菜单场景
 
-总菜单是独立场景 `Assets/Scenes/StartMenu.unity`，Build Settings 中排在第 0 位，进入 Play 或打包后先看到它。开始菜单场景只挂 `StartMenuPanel` Prefab 实例和 `StartMenuFlow`，不包含关卡 Canvas。`开始` 会加载 `Assets/Scenes/Prototype.unity`，`退出` 会结束运行；`设置` 目前只留了事件入口，设置面板内容待定。选项已换成三枚紧挨在一起的圆形图标按钮（素材来自 `Assets/_Project/Art/MainMenu/MainMenuItems.png` 已切好的子精灵），左右各一个箭头按钮（±110，向中间收了一点并略压进渐隐区）循环切换，只有停在中间的选项能点击进入。两侧选项的虚实由 `UIOptionEdgeFade.shader` 控制，CanvasGroup 不再额外变暗；在 `Assets/_Project/UI/Materials/StartMenuOptionFade.mat` 的 `Fade Ratio` 里直接调：0 = 完全实心（不虚化），1 = 完全透明，当前为 0.8；Play 中改也实时生效。底部加了铺满屏幕宽度的时间轴和游标，游标起点中心对齐画面左缘（只露右半边）；背景/前景滚动、玩家和游标随滚动同步尚未接入，旧的封面背景和标题暂作占位。
+总菜单是独立场景 `Assets/Scenes/StartMenu.unity`，Build Settings 中排在第 0 位，进入 Play 或打包后先看到它。开始菜单场景只挂 `StartMenuPanel` Prefab 实例和 `StartMenuFlow`，不包含关卡 Canvas。`开始` 会加载 `Assets/Scenes/Prototype.unity`，`退出` 会结束运行；`设置` 目前只留了事件入口，设置面板内容待定。选项已换成三枚紧挨在一起的圆形图标按钮（素材来自 `Assets/_Project/Art/MainMenu/MainMenuItems.png` 已切好的子精灵），整排默认放大到 1.3 倍，左右各一个箭头按钮（±110，向中间收了一点并略压进渐隐区）循环切换，只有停在中间的选项能点击进入。`StartMenuCanvas` 上挂有 `StartMenuLayoutTuner`，在 Inspector 的 `Row Scale` / `Row Offset X` / `Row Offset Y` 滑杆里可以手动调这排的大小和位置（Edit 模式改动会存入场景，Play 中也能实时预览）。两侧选项的虚实由 `UIOptionEdgeFade.shader` 控制，CanvasGroup 不再额外变暗；在 `Assets/_Project/UI/Materials/StartMenuOptionFade.mat` 的 `Fade Ratio` 里直接调：0 = 完全实心（不虚化），1 = 完全透明，当前为 0.8；Play 中改也实时生效。底部加了铺满屏幕宽度的时间轴和游标，游标起点中心对齐画面左缘（只露右半边）；背景/前景滚动、玩家和游标随滚动同步尚未接入，旧的封面背景和标题暂作占位。
 
 如果 Game 视图文字发虚，先检查 Game 视图菜单里的 **Low Resolution Aspect Ratios** 是否关闭，以及 Scale 是否过大；项目内的 CanvasScaler 和 TMP 字体不需要为了编辑器缩放而改。
 
