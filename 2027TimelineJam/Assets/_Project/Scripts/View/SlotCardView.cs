@@ -10,32 +10,38 @@ namespace TimelineJam
         private SelectionUI owner;
         private int slotIndex;
         private Image background;
-        private Outline highlight;
+        private Outline outline;
         private Text labelText;
+        private Image iconImage;
 
         public RectTransform RectTransform { get; private set; }
 
-        public void Setup(SelectionUI owner, int slotIndex, Image background, Outline highlight, Text labelText)
+        public void Setup(SelectionUI owner, int slotIndex, Image background, Outline outline, Text labelText, Image iconImage)
         {
             this.owner = owner;
             this.slotIndex = slotIndex;
             this.background = background;
-            this.highlight = highlight;
+            this.outline = outline;
             this.labelText = labelText;
+            this.iconImage = iconImage;
             RectTransform = GetComponent<RectTransform>();
         }
 
-        public void SetContent(string label, Color color)
+        public void SetStyle(string label, Color backgroundColor, Color textColor, Color outlineColor, float outlineWidth, Color iconColor)
         {
-            if (background != null) background.color = color;
-            if (labelText != null) labelText.text = label;
-        }
-
-        public void SetHighlight(bool on, Color color)
-        {
-            if (highlight == null) return;
-            highlight.enabled = on;
-            if (on) highlight.effectColor = color;
+            if (background != null) background.color = backgroundColor;
+            if (labelText != null)
+            {
+                labelText.text = label;
+                labelText.color = textColor;
+            }
+            if (outline != null)
+            {
+                outline.enabled = true;
+                outline.effectColor = outlineColor;
+                outline.effectDistance = new Vector2(outlineWidth, -outlineWidth);
+            }
+            if (iconImage != null) iconImage.color = iconColor;
         }
 
         public void OnPointerClick(PointerEventData eventData)

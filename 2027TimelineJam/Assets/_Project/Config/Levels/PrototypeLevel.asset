@@ -14,64 +14,64 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   levelId: prototype_keys
   initialOrder:
-  - B
   - C
-  - A
+  - B
   - E
+  - A
   - D
   nodes:
-  - nodeId: slot_1
+  - nodeId: "6 \u5C81"
     duration: 3
     correctTimelineId: B
     flagsToRaise:
     - KeyB
-  - nodeId: slot_2
+  - nodeId: "16 \u5C81"
     duration: 3
     correctTimelineId: C
     flagsToRaise:
     - KeyC
-  - nodeId: slot_3
+  - nodeId: "46 \u5C81"
     duration: 3
     correctTimelineId: E
     flagsToRaise:
     - KeyE
-  - nodeId: slot_4
+  - nodeId: "56 \u5C81"
     duration: 3
     correctTimelineId: A
     flagsToRaise:
     - KeyA
-  - nodeId: slot_5
+  - nodeId: "66 \u5C81"
     duration: 3
     correctTimelineId: D
     flagsToRaise:
     - KeyD
   timelines:
   - id: A
-    displayName: A
+    displayName: "\u62CD\u5408\u5F71"
     tracks:
     - elementId: key
       stateName: KeyA
       layer: 0
   - id: B
-    displayName: B
+    displayName: "\u79CD\u6708\u6842"
     tracks:
     - elementId: key
       stateName: KeyB
       layer: 0
   - id: C
-    displayName: C
+    displayName: "\u53D6\u65E7\u7167"
     tracks:
     - elementId: key
       stateName: KeyC
       layer: 0
   - id: D
-    displayName: D
+    displayName: "\u88C5\u76F8\u6846"
     tracks:
     - elementId: key
       stateName: KeyD
       layer: 0
   - id: E
-    displayName: E
+    displayName: "\u53D6\u5E95\u7247"
     tracks:
     - elementId: key
       stateName: KeyE
