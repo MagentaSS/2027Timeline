@@ -30,9 +30,10 @@ Material:
     m_Ints: []
     m_Floats:
     - _ColorMask: 15
+    - _FadeRatio: 0.8
     - _FadeSide: 0
     - _FadeStrength: 0
-    - _FadeWidth: 0.3
+    - _FadeWidth: 1
     - _HalfWidth: 31.5
     - _Stencil: 0
     - _StencilComp: 8

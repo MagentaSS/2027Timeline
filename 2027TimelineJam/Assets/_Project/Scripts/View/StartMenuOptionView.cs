@@ -9,7 +9,7 @@ namespace TimelineJam
     {
         private static readonly int FadeSideId = Shader.PropertyToID("_FadeSide");
         private static readonly int FadeStrengthId = Shader.PropertyToID("_FadeStrength");
-        private static readonly int FadeWidthId = Shader.PropertyToID("_FadeWidth");
+        private static readonly int FadeRatioId = Shader.PropertyToID("_FadeRatio");
         private static readonly int UVRectId = Shader.PropertyToID("_UVRect");
 
         [SerializeField] private Image m_background;
@@ -51,11 +51,11 @@ namespace TimelineJam
 
         private void Update()
         {
-            // Fade Width 是材质资产上的人调参数；每帧抄到本选项的实例，Play 中调材质也能立即生效。
+            // Fade Ratio 是材质资产上的人调参数；每帧抄到本选项的实例，Play 中调材质也能立即生效。
             if (m_fadeMaterial == null || m_sourceMaterial == null) return;
-            float width = m_sourceMaterial.GetFloat(FadeWidthId);
-            if (!Mathf.Approximately(m_fadeMaterial.GetFloat(FadeWidthId), width))
-                m_fadeMaterial.SetFloat(FadeWidthId, width);
+            float ratio = m_sourceMaterial.GetFloat(FadeRatioId);
+            if (!Mathf.Approximately(m_fadeMaterial.GetFloat(FadeRatioId), ratio))
+                m_fadeMaterial.SetFloat(FadeRatioId, ratio);
         }
 
         private void OnDestroy()

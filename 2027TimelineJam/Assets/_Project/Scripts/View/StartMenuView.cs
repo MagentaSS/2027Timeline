@@ -134,8 +134,6 @@ namespace TimelineJam
             if (m_activeCount <= 0) return;
 
             float half = m_activeCount * 0.5f;
-            float fadeEnd = Mathf.Min(1.45f, half);
-            float fadeStart = Mathf.Max(0.05f, fadeEnd - 0.5f);
             for (int i = 0; i < m_activeCount; i++)
             {
                 StartMenuOptionView option = m_options[i];
@@ -143,11 +141,9 @@ namespace TimelineJam
 
                 float offset = Mathf.Repeat(i - m_scroll + half, m_activeCount) - half;
                 float abs = Mathf.Abs(offset);
-                float edgeFade = Mathf.Clamp01((fadeEnd - abs) / Mathf.Max(0.0001f, fadeEnd - fadeStart));
-                float depthDim = Mathf.Lerp(1f, 0.62f, Mathf.InverseLerp(0.7f, fadeEnd, abs));
-                float alpha = edgeFade * depthDim;
                 float scale = Mathf.Lerp(1.08f, 0.92f, Mathf.Clamp01(abs));
-                option.SetVisual(new Vector2(offset * m_optionSpacing, 0f), scale, alpha, offset);
+                // 两侧的“虚实”完全由选项材质的 Fade Ratio 控制（0 实心、1 全透明），CanvasGroup 不再叠加变暗。
+                option.SetVisual(new Vector2(offset * m_optionSpacing, 0f), scale, 1f, offset);
             }
         }
 
