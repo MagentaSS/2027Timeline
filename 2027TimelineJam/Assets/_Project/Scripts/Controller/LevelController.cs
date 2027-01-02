@@ -35,6 +35,8 @@ namespace TimelineJam
         [SerializeField] private bool debugAutoSolve = false;
         [SerializeField] private bool logFlow = true;
 
+        private const float FailureReturnDelaySeconds = 2f;
+
         [Header("View hooks (optional)")]
         public UnityEvent onSuccess = new UnityEvent();
         public UnityEvent onFailure = new UnityEvent();
@@ -380,8 +382,19 @@ namespace TimelineJam
             playbackRoutine = null;
             PhaseChanged?.Invoke(phase);
             Settled?.Invoke(success);
-            if (success) onSuccess?.Invoke();
-            else onFailure?.Invoke();
+            if (success)
+            {
+                onSuccess?.Invoke();
+                yield break;
+            }
+
+            onFailure?.Invoke();
+            if (logFlow) Debug.Log($"[Timeline] Failure shown; returning to editing in {FailureReturnDelaySeconds:0.##}s.");
+            yield return new WaitForSeconds(FailureReturnDelaySeconds);
+            EnterEditingState();
+            if (logFlow) Debug.Log($"[Timeline] Auto-returned to editing after failure. Arrangement kept: [{string.Join(", ", selections)}]");
+            SelectionChanged?.Invoke();
+            PhaseChanged?.Invoke(phase);
         }
 
         /// <summary>Check the settlement rule: every required flag must be active in this run.</summary>
@@ -404,6 +417,14 @@ namespace TimelineJam
         public void ReturnToEditing()
         {
             StopAllActivity();
+            EnterEditingState();
+            if (logFlow) Debug.Log($"[Timeline] Returned to editing. Arrangement kept: [{string.Join(", ", selections)}]");
+            SelectionChanged?.Invoke();
+            PhaseChanged?.Invoke(phase);
+        }
+
+        private void EnterEditingState()
+        {
             phase = Phase.Choosing;
             CurrentStage = "Choosing";
             // Reset driven animators (hero, items, timeline elements) before hiding them.
@@ -419,10 +440,6 @@ namespace TimelineJam
             {
                 currentNodeIndex = -1;
             }
-
-            if (logFlow) Debug.Log($"[Timeline] Returned to editing. Arrangement kept: [{string.Join(", ", selections)}]");
-            SelectionChanged?.Invoke();
-            PhaseChanged?.Invoke(phase);
         }
 
         private void ClearRunState()
