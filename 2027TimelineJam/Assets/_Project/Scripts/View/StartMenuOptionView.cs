@@ -9,6 +9,7 @@ namespace TimelineJam
     {
         private static readonly int FadeSideId = Shader.PropertyToID("_FadeSide");
         private static readonly int FadeStrengthId = Shader.PropertyToID("_FadeStrength");
+        private static readonly int FadeWidthId = Shader.PropertyToID("_FadeWidth");
         private static readonly int UVRectId = Shader.PropertyToID("_UVRect");
 
         [SerializeField] private Image m_background;
@@ -16,6 +17,7 @@ namespace TimelineJam
 
         private StartMenuView m_owner;
         private RectTransform m_rect;
+        private Material m_sourceMaterial;
         private Material m_fadeMaterial;
 
         public RectTransform RectTransform
@@ -41,9 +43,19 @@ namespace TimelineJam
             if (m_background != null && m_background.material != null)
             {
                 // 每个选项要有自己的左右状态，所以运行时复制一份材质实例；只改材质参数，不创建 UI。
-                m_fadeMaterial = new Material(m_background.material);
+                m_sourceMaterial = m_background.material;
+                m_fadeMaterial = new Material(m_sourceMaterial);
                 m_background.material = m_fadeMaterial;
             }
+        }
+
+        private void Update()
+        {
+            // Fade Width 是材质资产上的人调参数；每帧抄到本选项的实例，Play 中调材质也能立即生效。
+            if (m_fadeMaterial == null || m_sourceMaterial == null) return;
+            float width = m_sourceMaterial.GetFloat(FadeWidthId);
+            if (!Mathf.Approximately(m_fadeMaterial.GetFloat(FadeWidthId), width))
+                m_fadeMaterial.SetFloat(FadeWidthId, width);
         }
 
         private void OnDestroy()

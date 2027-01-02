@@ -85,6 +85,7 @@
 - 交互：拖拽轮盘已去掉；点击 `Carousel/PreviousButton` / `NextButton`（`MainMenuItems_4` / `_6`）左右循环切换，只有停在中间且吸附完成的选项能点击进入，两侧选项只展示不响应。`StartMenuView` 在 Awake 里绑定这两个 Button。
 - 三枚圆形选项紧挨成一组：单枚 `63×63`、`m_optionSpacing = 71`，`Carousel` 位于 `(0,-360)`（原来底部提示文字的位置）；左右箭头 `30×39` 贴在组的两侧（±110，略压进两侧选项外半侧的渐隐区）。中间选项 1.08 倍、alpha 1；两侧 0.92 倍、alpha 约 0.76（沿用原来的淡出/变暗公式，`CanvasGroup.blocksRaycasts` 跟随 alpha）。不要改回整屏分散排布。注意现在按钮和箭头的可点区域也同步缩小了，如果要好点又不改外观，需要另加透明命中区。
 - 两侧圆钮的“外半侧逐渐消失”用 `Assets/_Project/UI/Shaders/UIOptionEdgeFade.shader` + `Assets/_Project/UI/Materials/StartMenuOptionFade.mat`：`StartMenuOptionView` 运行时复制材质实例，按选项 offset 设置 `_FadeSide`（左=-1 / 右=1）和 `_FadeStrength`（|offset|，中心 0 不渐隐），`Bind` 时把当前子精灵的 UV 矩形写入 `_UVRect`。左钮左半侧、右钮右半侧从中心到外缘平滑变透明。不要用 `Mask` 或整块遮罩替代；横向进度必须按 sprite 的 UV 矩形算，不能假设 `v.vertex.x` 是按钮本地居中坐标（UGUI 批处理下会让整枚按钮淡没）。
+- 人工调渐隐区占比：选中 `StartMenuOptionFade.mat`，调材质面板上的 `Fade Width`（`_FadeWidth`，Range 0.01–1，默认 0.5 = 外半侧；越小渐隐区越窄，越大越宽）。`_FadeSide` / `_FadeStrength` / `_UVRect` 已用 `[HideInInspector]` 由脚本内部控制。`StartMenuOptionView.Update` 每帧把源材质的 `_FadeWidth` 抄到运行时材质实例，所以 Play 过程中拖动滑块也会立即生效。
 - 旧的 `SelectionFrame`（方形轮廓）和 `SelectionPointer`（向下三角）已隐藏，不要再启用；底部操作提示（`Hint` 节点、`StartMenuConfig.hint`、`StartMenuView.m_hint`）已删除，不要恢复。
 - 底部 `Timeline`（`MainMenuItems_3`）贴屏幕底、全屏宽，参考高度 82；`Marker`（`MainMenuItems_2`）挂在其下，起始 `anchoredPosition=(0,116)` 相对时间轴左下角，即**中心对齐画面左缘、只露右半边**。背景循环接入后，游标要和背景/前景（同速）用同一个循环进度向右移动，到头瞬间回到最左；目前背景/玩家/前景未接入，游标静止在起点。
 - 开始菜单没有关卡 Canvas 或 LevelController；`StartMenuFlow` 只负责选项事件、加载 `Prototype` 场景或退出；设置面板内容待做。

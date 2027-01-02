@@ -7,11 +7,13 @@ Shader "TimelineJam/UI/OptionEdgeFade"
     {
         [PerRendererData] _MainTex ("Sprite Texture", 2D) = "white" {}
         _Color ("Tint", Color) = (1,1,1,1)
-        _FadeSide ("Fade Side (-1 left, 1 right)", Range(-1, 1)) = 0
-        _FadeStrength ("Fade Strength", Range(0, 1)) = 0
+        // 人工调这个：从外侧边缘往里算，占按钮宽度的比例；0.5 = 外半侧（默认），越小渐隐区越窄。
+        _FadeWidth ("Fade Width (outer fraction, 0.5 = outer half)", Range(0.01, 1)) = 0.5
+        [HideInInspector] _FadeSide ("Fade Side (-1 left, 1 right)", Range(-1, 1)) = 0
+        [HideInInspector] _FadeStrength ("Fade Strength", Range(0, 1)) = 0
         // 当前 sprite 在图集里的 UV 范围（minX, minY, maxX, maxY），由 StartMenuOptionView 按选项图标写入。
         // 用 sprite UV 而不是顶点坐标算横向进度，避免 UGUI 批处理坐标空间不同导致整枚按钮被淡没。
-        _UVRect ("Sprite UV Rect (minX, minY, maxX, maxY)", Vector) = (0, 0, 1, 1)
+        [HideInInspector] _UVRect ("Sprite UV Rect (minX, minY, maxX, maxY)", Vector) = (0, 0, 1, 1)
         _StencilComp ("Stencil Comparison", Float) = 8
         _Stencil ("Stencil ID", Float) = 0
         _StencilOp ("Stencil Operation", Float) = 0
@@ -83,6 +85,7 @@ Shader "TimelineJam/UI/OptionEdgeFade"
             float4 _ClipRect;
             float4 _MainTex_ST;
             float4 _UVRect;
+            float _FadeWidth;
             float _FadeSide;
             float _FadeStrength;
 
@@ -102,10 +105,11 @@ Shader "TimelineJam/UI/OptionEdgeFade"
             {
                 fixed4 color = (tex2D(_MainTex, IN.texcoord) + _TextureSampleAdd) * IN.color;
 
-                // 0..1 是图标内从左到右的位置；外半侧（0..0.5 或 0.5..1）平滑地变成透明。
+                // 0..1 是图标内从左到右的位置；外侧 _FadeWidth 那一段平滑地变成透明。
                 float nx = saturate((IN.texcoord.x - _UVRect.x) / max(_UVRect.z - _UVRect.x, 0.0001));
-                float leftFade = smoothstep(0.0, 0.5, nx);
-                float rightFade = 1.0 - smoothstep(0.5, 1.0, nx);
+                float fadeWidth = clamp(_FadeWidth, 0.001, 1.0);
+                float leftFade = smoothstep(0.0, fadeWidth, nx);
+                float rightFade = 1.0 - smoothstep(1.0 - fadeWidth, 1.0, nx);
                 float edgeFade = lerp(leftFade, rightFade, saturate(_FadeSide));
                 color.a *= lerp(1.0, edgeFade, saturate(_FadeStrength));
 
