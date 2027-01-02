@@ -74,6 +74,11 @@ namespace TimelineJam
         private static readonly Color Leaf = Hex("#116459");
         private static readonly Color Fruit = Hex("#f4ce84");
         private static readonly Color Line = Hex("#ccc5af");
+        // 面板底色去掉后，直接放在场景背景上的文字改用浅色；原有米黄底卡片/按钮仍用深色 Ink。
+        private static readonly Color BackdropInk = Hex("#fcf8ed");
+        private static readonly Color BackdropMuted = Hex("#e6dcc6");
+        private static readonly Color BackdropGold = Hex("#f4ce84");
+        private static readonly Color BackdropLeaf = Hex("#a9dcc4");
         private static readonly Color DisabledButtonBg = new Color(0.78f, 0.76f, 0.7f, 0.5f);
 
         private static readonly Color[] IconPalette =
@@ -230,7 +235,7 @@ namespace TimelineJam
             for (int i = 0; i < m_ageTexts.Count; i++)
             {
                 m_ageTexts[i].text = SlotLabel(p, i);
-                m_ageTexts[i].color = activeSlot == i ? Leaf : Gold;
+                m_ageTexts[i].color = activeSlot == i ? BackdropInk : BackdropGold;
             }
 
             if (m_runLabel != null)
@@ -396,19 +401,19 @@ namespace TimelineJam
                 string fireHint = m_controller.CurrentWind == 1
                     ? T(p != null ? p.fireInspectHintWindy : null, "取火后能走一格")
                     : T(p != null ? p.fireInspectHintCalm : null, "取火后能走两格");
-                m_budText.text = "<color=#116459><b>" + flowerLabel + "</b></color>  "
+                m_budText.text = "<color=#a9dcc4><b>" + flowerLabel + "</b></color>  "
                     + T(p != null ? p.flowerInspectHint : null, "浇水后再过一格开放");
-                m_emberText.text = "<color=#864f20><b>" + fireLabel + "</b></color>  " + fireHint;
+                m_emberText.text = "<color=#f4ce84><b>" + fireLabel + "</b></color>  " + fireHint;
                 return;
             }
 
             if (ended || m_controller.CurrentStage == "Ending")
             {
-                m_budText.text = "<color=#116459><b>" + bridgeLabel + "</b></color>  "
+                m_budText.text = "<color=#a9dcc4><b>" + bridgeLabel + "</b></color>  "
                     + (m_controller.HasFlag("Stone")
                         ? T(p != null ? p.bridgeAwake : null, "巨人已醒")
                         : T(p != null ? p.bridgeAsleep : null, "巨人沉睡"));
-                m_emberText.text = "<color=#864f20><b>" + gateLabel + "</b></color>  "
+                m_emberText.text = "<color=#f4ce84><b>" + gateLabel + "</b></color>  "
                     + (m_controller.HasFlag("Gate")
                         ? T(p != null ? p.gateOpen : null, "门已打开")
                         : T(p != null ? p.gateClosed : null, "门仍紧闭"));
@@ -418,8 +423,8 @@ namespace TimelineJam
             if (m_controller.CurrentStage == "Opening")
             {
                 string none = T(p != null ? p.flowerStatusNone : null, "尚未取得");
-                m_budText.text = "<color=#116459><b>" + flowerLabel + "</b></color>  " + none;
-                m_emberText.text = "<color=#864f20><b>" + fireLabel + "</b></color>  " + none;
+                m_budText.text = "<color=#a9dcc4><b>" + flowerLabel + "</b></color>  " + none;
+                m_emberText.text = "<color=#f4ce84><b>" + fireLabel + "</b></color>  " + none;
                 return;
             }
 
@@ -475,8 +480,8 @@ namespace TimelineJam
                 }
             }
 
-            m_budText.text = "<color=#116459><b>" + flowerLabel + "</b></color>  " + flower;
-            m_emberText.text = "<color=#864f20><b>" + fireLabel + "</b></color>  " + fire;
+            m_budText.text = "<color=#a9dcc4><b>" + flowerLabel + "</b></color>  " + flower;
+            m_emberText.text = "<color=#f4ce84><b>" + fireLabel + "</b></color>  " + fire;
         }
 
         private void UpdateStageImage(LevelConfig config, LevelPresentation p, bool choosing, bool previewing, bool underway, bool ended)

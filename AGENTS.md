@@ -24,6 +24,7 @@
   - `GameHudPanel.prefab`：玩法 HUD，根节点挂 `SelectionUI`。
   - `StagePanel.prefab`：中间场景面板，挂 `StagePanelView`。
   - `SlotCard.prefab` / `LockedSlotCard.prefab`：可交换卡片和锁定卡片。
+- HUD 的全屏背景和颗粒覆盖层放在 `GameHudPanel` 的最底层（`AmbientBackdrop` → `FrostedGlass` → 核心场景和 UI）；`StageBackground`、`TopPanel`、`BottomPanel`、`BottomPanel/AltRow` 的实底保持透明，只留有用的 UI。直接叠在背景上的 TMP 文字用浅色（`#FCF8ED` / `#E6DCC6` / `#F4CE84`），米黄底卡片/按钮内部仍用深色；`SelectionUI` 里每帧覆盖格数标签颜色和富文本前缀色的地方要同步保持浅色，否则 Prefab 里的 TMP 颜色会被盖回深色。
 - 当前总菜单 Prefab（`Assets/_Project/UI/Prefabs/`）：
   - `StartMenuPanel.prefab`：横向循环切片轮盘，根节点挂 `StartMenuView`。
   - `StartMenuOption.prefab`：单个菜单切片。

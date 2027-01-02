@@ -37,7 +37,7 @@ Unity 项目工程位于 [`2027TimelineJam/`](2027TimelineJam/)。
 - `StartMenuOption.prefab`：菜单里的单个切片（当前：开始 / 设置 / 退出）。
 - `Assets/_Project/Config/Menus/StartMenuConfig.asset`：菜单标题、背景和选项文案。
 
-关卡 HUD 的最底部现在还有两层背景：`AmbientBackdrop` 用固定的全屏场景图（`LevelPresentation.ambientBackgroundSprite`，当前先用月亮关的 `opening` 图兜底）通过 `RectMask2D` + `AspectRatioFitter` 铺满屏幕并裁切；上面是 `FrostedGlass`（`FrostedGlassOverlay.png`，约 12% 透明度的颗粒覆盖层）。两层都在核心场景和 UI 之下；`StagePanel` 原来的实底已改为透明，背景会在场景两侧和 UI 边缘露出来。
+关卡 HUD 的最底部现在还有两层背景：`AmbientBackdrop` 用固定的全屏场景图（`LevelPresentation.ambientBackgroundSprite`，当前先用月亮关的 `opening` 图兜底）通过 `RectMask2D` + `AspectRatioFitter` 铺满屏幕并裁切；上面是 `FrostedGlass`（`FrostedGlassOverlay.png`，约 12% 透明度的颗粒覆盖层）。两层都在核心场景和 UI 之下。`StageBackground`、`TopPanel`、`BottomPanel` 以及 `BottomPanel/AltRow` 原来的实底都已改为透明，只保留标题、按钮、时间格、读数和提示等有用的 UI；直接叠在背景上的 TMP 文字（标题、格数标签、月花/火种状态、意图/提示、时间）改用浅色，米黄底卡片和按钮内部仍是原来的深色字。
 
 ## 开始菜单场景
 
