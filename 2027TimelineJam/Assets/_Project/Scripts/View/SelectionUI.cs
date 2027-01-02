@@ -85,6 +85,13 @@ namespace TimelineJam
         private bool m_autoSelectedInitialSlot;
         private int m_draggingSlot = -1;
         private int m_hoverSlot = -1;
+        private RectTransform m_trackRow;
+        private HorizontalLayoutGroup m_trackLayout;
+        private Vector2[] m_restPositions;
+        private Rect[] m_slotCanvasRects;
+        private Vector2[] m_cardVelocities;
+        private bool m_dragLayoutActive;
+        private const float CardMotionSmoothTime = 0.12f;
 
         private void Awake()
         {
@@ -162,6 +169,15 @@ namespace TimelineJam
             }
 
             RefreshView(config);
+            UpdateCardMotion();
+        }
+
+        private void OnDisable()
+        {
+            if (m_ghostRoot != null) m_ghostRoot.SetActive(false);
+            m_draggingSlot = -1;
+            m_hoverSlot = -1;
+            if (m_dragLayoutActive) FinishCardMotionImmediately();
         }
 
         private void RefreshView(LevelConfig config)
@@ -502,6 +518,7 @@ namespace TimelineJam
 
         public void HandleCardClick(int slotIndex)
         {
+            if (m_draggingSlot >= 0) return;
             if (m_controller != null && m_controller.CurrentPhase == LevelController.Phase.Choosing)
                 m_controller.SelectSlot(slotIndex);
         }
@@ -509,53 +526,173 @@ namespace TimelineJam
         public void HandleDragStart(int slotIndex, PointerEventData eventData)
         {
             if (m_controller == null || m_controller.CurrentPhase != LevelController.Phase.Choosing) return;
+            if (m_draggingSlot >= 0) return;
+            if (m_dragLayoutActive) FinishCardMotionImmediately();
+
+            EnsureTrackReferences();
+            if (m_trackRow == null) return;
+
+            // 布局系统只在拖动时暂停；先记录每格静止位置和屏幕矩形，之后卡片用自己的 RectTransform 做动画。
+            if (m_trackLayout != null) m_trackLayout.enabled = true;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(m_trackRow);
+            CaptureDragSlots();
+            if (m_trackLayout != null) m_trackLayout.enabled = false;
+            m_dragLayoutActive = true;
+
             m_draggingSlot = slotIndex;
             m_hoverSlot = -1;
             m_controller.SelectSlot(slotIndex);
+            if (slotIndex >= 0 && slotIndex < m_cards.Count && m_cards[slotIndex] != null)
+                m_cards[slotIndex].RectTransform.localScale = Vector3.zero;
             ShowGhost(slotIndex);
             UpdateGhostPosition(eventData.position);
         }
 
         public void HandleDrag(int slotIndex, PointerEventData eventData)
         {
-            if (slotIndex != m_draggingSlot) return;
+            if (m_draggingSlot < 0 || m_controller == null
+                || m_controller.CurrentPhase != LevelController.Phase.Choosing) return;
             UpdateGhostPosition(eventData.position);
             int hover = SlotAtScreen(eventData.position);
-            if (hover != m_hoverSlot)
-            {
-                m_hoverSlot = hover;
-                if (hover >= 0 && hover != m_draggingSlot && m_controller != null
-                    && m_controller.CurrentPhase == LevelController.Phase.Choosing)
-                {
-                    m_controller.SelectSlot(hover);
-                }
-            }
+            if (hover >= 0 && hover != m_draggingSlot) SwapDuringDrag(hover);
         }
 
         public void HandleDragEnd(int slotIndex, PointerEventData eventData)
         {
-            if (slotIndex != m_draggingSlot) return;
-            int target = SlotAtScreen(eventData.position);
+            if (m_draggingSlot < 0) return;
+            int hole = m_draggingSlot;
+            Vector2 ghostCanvas = m_ghostRect != null ? m_ghostRect.anchoredPosition : Vector2.zero;
+            Vector2 restCanvas = m_slotCanvasRects != null && hole < m_slotCanvasRects.Length
+                ? m_slotCanvasRects[hole].center
+                : Vector2.zero;
             HideGhost();
+
+            if (hole >= 0 && hole < m_cards.Count && m_cards[hole] != null
+                && m_restPositions != null && hole < m_restPositions.Length)
+            {
+                RectTransform holeRect = m_cards[hole].RectTransform;
+                holeRect.anchoredPosition = m_restPositions[hole] + (ghostCanvas - restCanvas);
+                holeRect.localScale = Vector3.one;
+                if (m_cardVelocities != null && hole < m_cardVelocities.Length)
+                    m_cardVelocities[hole] = Vector2.zero;
+            }
+
             m_draggingSlot = -1;
             m_hoverSlot = -1;
-            if (m_controller == null || m_controller.CurrentPhase != LevelController.Phase.Choosing) return;
+        }
 
-            if (target >= 0 && target != slotIndex)
-                m_controller.SwapSlots(slotIndex, target);
-            else
-                m_controller.SelectSlot(slotIndex);
+        private void EnsureTrackReferences()
+        {
+            if (m_trackRow != null || m_cards.Count == 0 || m_cards[0] == null) return;
+            m_trackRow = m_cards[0].RectTransform.parent as RectTransform;
+            if (m_trackRow != null) m_trackLayout = m_trackRow.GetComponent<HorizontalLayoutGroup>();
+        }
+
+        private void CaptureDragSlots()
+        {
+            int count = m_cards.Count;
+            m_restPositions = new Vector2[count];
+            m_cardVelocities = new Vector2[count];
+            m_slotCanvasRects = new Rect[count];
+            RectTransform canvasRect = m_canvas != null ? m_canvas.GetComponent<RectTransform>() : null;
+            Vector3[] corners = new Vector3[4];
+
+            for (int i = 0; i < count; i++)
+            {
+                if (m_cards[i] == null) continue;
+                RectTransform rect = m_cards[i].RectTransform;
+                m_restPositions[i] = rect.anchoredPosition;
+                if (canvasRect == null) continue;
+
+                rect.GetWorldCorners(corners);
+                Vector2 min = new Vector2(float.PositiveInfinity, float.PositiveInfinity);
+                Vector2 max = new Vector2(float.NegativeInfinity, float.NegativeInfinity);
+                for (int c = 0; c < 4; c++)
+                {
+                    Vector2 local = canvasRect.InverseTransformPoint(corners[c]);
+                    min = Vector2.Min(min, local);
+                    max = Vector2.Max(max, local);
+                }
+                m_slotCanvasRects[i] = Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+            }
+        }
+
+        private void SwapDuringDrag(int target)
+        {
+            int old = m_draggingSlot;
+            if (old < 0 || target < 0 || old == target || target >= m_cards.Count) return;
+            if (m_cards[old] == null || m_cards[target] == null) return;
+
+            RectTransform oldRect = m_cards[old].RectTransform;
+            RectTransform targetRect = m_cards[target].RectTransform;
+            // 被拖走的时间线留在手里，另一张卡从它原来的位置滑向刚空出来的格子。
+            Vector2 displacedStart = targetRect.anchoredPosition;
+            m_controller.SwapSlots(old, target);
+            oldRect.anchoredPosition = displacedStart;
+            oldRect.localScale = Vector3.one;
+            if (m_cardVelocities != null && old < m_cardVelocities.Length)
+                m_cardVelocities[old] = Vector2.zero;
+            targetRect.localScale = Vector3.zero;
+            m_draggingSlot = target;
+            m_controller.SelectSlot(target);
+        }
+
+        private void UpdateCardMotion()
+        {
+            if (!m_dragLayoutActive || m_restPositions == null || m_cards.Count == 0) return;
+
+            bool moving = false;
+            float dt = Time.unscaledDeltaTime;
+            for (int i = 0; i < m_cards.Count && i < m_restPositions.Length; i++)
+            {
+                if (m_cards[i] == null || i == m_draggingSlot) continue;
+                RectTransform rect = m_cards[i].RectTransform;
+                Vector2 target = m_restPositions[i];
+                Vector2 current = rect.anchoredPosition;
+                if (Vector2.Distance(current, target) > 0.01f)
+                {
+                    if (m_cardVelocities == null || i >= m_cardVelocities.Length) continue;
+                    rect.anchoredPosition = Vector2.SmoothDamp(
+                        current, target, ref m_cardVelocities[i],
+                        Mathf.Max(0.01f, CardMotionSmoothTime), Mathf.Infinity, dt);
+                    moving = true;
+                }
+                else
+                {
+                    rect.anchoredPosition = target;
+                    if (m_cardVelocities != null && i < m_cardVelocities.Length) m_cardVelocities[i] = Vector2.zero;
+                }
+            }
+
+            if (!moving && m_draggingSlot < 0) FinishCardMotionImmediately();
+        }
+
+        private void FinishCardMotionImmediately()
+        {
+            if (m_restPositions != null)
+            {
+                for (int i = 0; i < m_cards.Count && i < m_restPositions.Length; i++)
+                {
+                    if (m_cards[i] == null) continue;
+                    m_cards[i].RectTransform.anchoredPosition = m_restPositions[i];
+                    m_cards[i].RectTransform.localScale = Vector3.one;
+                    if (m_cardVelocities != null && i < m_cardVelocities.Length) m_cardVelocities[i] = Vector2.zero;
+                }
+            }
+            if (m_trackLayout != null) m_trackLayout.enabled = true;
+            m_dragLayoutActive = false;
         }
 
         private int SlotAtScreen(Vector2 screenPosition)
         {
-            for (int i = 0; i < m_cards.Count; i++)
+            if (m_draggingSlot < 0 || m_slotCanvasRects == null || m_canvas == null) return -1;
+            RectTransform canvasRect = m_canvas.GetComponent<RectTransform>();
+            Vector2 local;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screenPosition, m_eventCamera, out local))
+                return -1;
+            for (int i = 0; i < m_slotCanvasRects.Length; i++)
             {
-                if (m_cards[i] != null && m_cards[i].RectTransform != null
-                    && RectTransformUtility.RectangleContainsScreenPoint(m_cards[i].RectTransform, screenPosition, m_eventCamera))
-                {
-                    return i;
-                }
+                if (m_slotCanvasRects[i].Contains(local)) return i;
             }
             return -1;
         }
