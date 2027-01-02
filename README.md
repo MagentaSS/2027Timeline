@@ -19,10 +19,20 @@ Unity 项目工程位于 [`2027TimelineJam/`](2027TimelineJam/)。
 4. 底部「从头预览」从该时空第 1 刻预览到第 5 刻，「继续预览」从选中格对应的时刻预览到第 5 刻；预览没有主角、flag 和结算。
 5. 底部可切换「静夜 · 火燃两格 / 风夜 · 火燃一格」。顶部「运行时间轴」正式运行：固定开场 → 按排列经历 5 个地点 → 固定归途 → 成功/失败。运行中可用 1x/2x、暂停、拖动进度条回看或返回排列；每次出发都会清空上一轮的物品、flag 和进度，不会跨轮合并。
 6. 初始排列为 `花园 / 古井 / 巨人 / 祭坛 / 荆棘门`。静夜有 3 种通关排法：`花园-古井-祭坛-巨人-荆棘门`、`花园-古井-祭坛-荆棘门-巨人`、`花园-祭坛-古井-荆棘门-巨人`；风夜只有 `花园-古井-祭坛-荆棘门-巨人`。
-7. 规则中的时间都按格数计算：古井浇水后要再走完一整格（即隔两格到月花盛开）；静夜取到的火能撑后续两格，风夜只能撑一格。古井、祭坛、荆棘门和巨人的判定都由本轮已经拿到的种子/月花/火种决定。
+7. 规则中的时间都按格数计算：古井浇水格之后要再走完一整格，下一格月花才盛开；静夜取到的火能撑后续两格，风夜只能撑一格。古井、祭坛、荆棘门和巨人的判定都由本轮已经拿到的种子/月花/火种决定。
 8. flag 带持续时间：每次进入下一格行动结束后剩余时间减 1，减到 0 自动移除；`Bud` 到期会转为 `Bloom`，`Fire` 在荆棘门被消耗或到期消失，其他进度 flag 为永久。`Seed / Well / Stone / FireTaken / Gate` 全部存在才算通关。
 
-当前场景里有 `TimelineCanvas`，CanvasScaler 设为 **Scale With Screen Size**，参考分辨率 `1920×1080`，Match 0.5，Dynamic Pixels Per Unit 3；项目默认分辨率为 1920×1080。界面是 `Assets/_Project/UI/Prefabs/TimelineUI.prefab` 的实例（`SlotCard.prefab` / `LockedSlotCard.prefab` 为重复元素）。文字统一使用 TextMeshProUGUI 和动态 SDF 字体资产：标题为 `Assets/_Project/UI/Fonts/JournalSerif SDF.asset`（源字体 JournalSerif，OFL），正文/卡片/按钮等小字为 `Assets/_Project/UI/Fonts/PlaceholderCJK SDF.asset`（源字体 SimHei，复用自 TurnJam_26）。TMP Essential Resources 已导入 `Assets/TextMesh Pro/`。`SelectionUI` 只保留序列化引用、刷新与输入转发；进度条由 `ProgressBarView` 负责把点击/拖动换算成时间，场景图由 `LevelController` 的规则状态驱动，不在运行时创建 UI。HTML 的「保存旅照」暂未接入。
+当前场景里有 `TimelineCanvas`，CanvasScaler 设为 **Scale With Screen Size**，参考分辨率 `1920×1080`，Match 0.5，Dynamic Pixels Per Unit 3；项目默认分辨率为 1920×1080。界面是 `Assets/_Project/UI/Prefabs/TimelineUI.prefab` 的实例，其下嵌套独立面板。文字统一使用 TextMeshProUGUI 和动态 SDF 字体资产：标题为 `Assets/_Project/UI/Fonts/JournalSerif SDF.asset`（源字体 JournalSerif，OFL），正文/卡片/按钮等小字为 `Assets/_Project/UI/Fonts/PlaceholderCJK SDF.asset`（源字体 SimHei，复用自 TurnJam_26）。TMP Essential Resources 已导入 `Assets/TextMesh Pro/`。`SelectionUI` 只保留序列化引用、刷新与输入转发；进度条由 `ProgressBarView` 负责把点击/拖动换算成时间；场景图由 `LevelController` 的规则状态驱动，不在运行时创建 UI。HTML 的「保存旅照」暂未接入。
+
+## UI 预制件
+
+- `TimelineUI.prefab`：单个关卡的 UI 总装，根节点挂 `LevelScreenUI`，负责封面、HUD、玩法弹窗之间的切换。
+- `CoverPanel.prefab`：封面屏幕，`CoverView` 绑定 `LevelPresentation` 的封面图和标题文案。
+- `RulesDialog.prefab`：玩法弹窗，`RulesDialogView` 绑定规则标题和正文。
+- `GameHudPanel.prefab`：玩法 HUD，根节点挂 `SelectionUI`，只处理时间线、状态文本、按钮和拖拽。
+- `StagePanel.prefab`：中央场景面板，`StagePanelView` 负责场景图、观察徽标和读白。
+- `SlotCard.prefab` / `LockedSlotCard.prefab`：时间线里的可交换卡片和锁定卡片。
+- `Assets/_Project/Config/Presentations/MoonPresentation.asset`：月亮关卡的封面、规则、地点图标、5×5 场景图和对白/结果文案。规则仍放在 `LevelConfig`。
 
 如果 Game 视图文字发虚，先检查 Game 视图菜单里的 **Low Resolution Aspect Ratios** 是否关闭，以及 Scale 是否过大；项目内的 CanvasScaler 和 TMP 字体不需要为了编辑器缩放而改。
 

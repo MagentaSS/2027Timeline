@@ -43,6 +43,8 @@ namespace TimelineJam
 
         [Header("References")]
         [SerializeField] private LevelConfig config;
+        [Tooltip("Presentation data for this level: cover, rules, scene sprites and display text.")]
+        [SerializeField] private LevelPresentation presentation;
         [SerializeField] private TimelinePlayer timelinePlayer;
 
         [Header("Optional scene presentation")]
@@ -94,6 +96,7 @@ namespace TimelineJam
         private int runExitedCount;
 
         public LevelConfig Config { get { return config; } }
+        public LevelPresentation Presentation { get { return presentation; } }
         public Phase CurrentPhase { get { return phase; } }
         public string CurrentStage { get; private set; }
         public int SelectedSlot { get { return selectedSlot; } }
@@ -140,6 +143,11 @@ namespace TimelineJam
             set { debugAutoSolve = value; }
         }
 
+        public void SetPresentation(LevelPresentation value)
+        {
+            presentation = value;
+        }
+
         private void Awake()
         {
             if (timelinePlayer == null) timelinePlayer = GetComponent<TimelinePlayer>();
@@ -149,6 +157,8 @@ namespace TimelineJam
         private void Start()
         {
             ValidateConfig();
+            if (presentation == null)
+                Debug.LogWarning($"[Timeline] Level '{config?.levelId}' has no LevelPresentation assigned.", this);
         }
 
         private void OnDestroy()
@@ -552,54 +562,55 @@ namespace TimelineJam
             bool preStone = HasFlag("Stone");
             bool preFireTaken = ev.hadFire;
             int preFireRemaining = GetFlagRemaining("Fire");
+            LevelPresentation p = presentation;
 
             switch (chosen)
             {
                 case "seed":
                     ev.success = true;
-                    ev.phrase = "旅人接住了月花的种子。";
+                    ev.phrase = Pick(p != null ? p.seedSuccess : null, "旅人接住了月花的种子。");
                     RaiseFlag("Seed", -1);
                     break;
                 case "well":
                     ev.success = preSeed;
                     if (ev.success)
                     {
-                        ev.phrase = "一滴井水，催出了小小的花苞。";
+                        ev.phrase = Pick(p != null ? p.wellSuccess : null, "一滴井水，催出了小小的花苞。");
                         RaiseFlag("Well", -1);
                         RaiseFlag("Bud", 1);
                     }
                     else
                     {
-                        ev.phrase = "手中没有种子，井水从指缝间流走。";
+                        ev.phrase = Pick(p != null ? p.wellNoSeed : null, "手中没有种子，井水从指缝间流走。");
                     }
                     break;
                 case "stone":
                     ev.success = preBloom;
                     if (ev.success)
                     {
-                        ev.phrase = "花香飘进石缝，巨人睁开了眼。";
+                        ev.phrase = Pick(p != null ? p.stoneSuccess : null, "花香飘进石缝，巨人睁开了眼。");
                         ev.gave = true;
                         RaiseFlag("Stone", -1);
                     }
                     else if (preWell)
                     {
-                        ev.phrase = "巨人闻了闻，花苞还没有打开。";
-                        ev.lateHint = "走过巨人身边，月花才开了。";
+                        ev.phrase = Pick(p != null ? p.stoneBudding : null, "巨人闻了闻，花苞还没有打开。");
+                        ev.lateHint = Pick(p != null ? p.stoneLate : null, "走过巨人身边，月花才开了。");
                     }
                     else if (preSeed)
                     {
-                        ev.phrase = "干燥的种子唤不醒巨人。";
+                        ev.phrase = Pick(p != null ? p.stoneDrySeed : null, "干燥的种子唤不醒巨人。");
                     }
                     else
                     {
-                        ev.phrase = "巨人等着一朵月花。";
+                        ev.phrase = Pick(p != null ? p.stoneNoItems : null, "巨人等着一朵月花。");
                     }
                     break;
                 case "fire":
                     ev.success = true;
                     ev.phrase = wind == 2
-                        ? "取到火种。它还能照亮接下来的两格。"
-                        : "风刮起来了，火种只能再撑一格。";
+                        ? Pick(p != null ? p.fireSuccessCalm : null, "取到火种。它还能照亮接下来的两格。")
+                        : Pick(p != null ? p.fireSuccessWindy : null, "风刮起来了，火种只能再撑一格。");
                     RaiseFlag("FireTaken", -1);
                     RaiseFlag("Fire", config.FireLifetime(wind));
                     break;
@@ -607,18 +618,18 @@ namespace TimelineJam
                     ev.success = preFireRemaining > 0;
                     if (ev.success)
                     {
-                        ev.phrase = "火苗攀上荆棘，门开了。";
+                        ev.phrase = Pick(p != null ? p.gateSuccess : null, "火苗攀上荆棘，门开了。");
                         ev.used = true;
                         RemoveFlag("Fire");
                         RaiseFlag("Gate", -1);
                     }
                     else if (preFireTaken)
                     {
-                        ev.phrase = "旅人举起火把，只剩一缕青烟。";
+                        ev.phrase = Pick(p != null ? p.gateEmber : null, "旅人举起火把，只剩一缕青烟。");
                     }
                     else
                     {
-                        ev.phrase = "荆棘挡住了路，旅人手中没有火。";
+                        ev.phrase = Pick(p != null ? p.gateNoFire : null, "荆棘挡住了路，旅人手中没有火。");
                     }
                     break;
                 default:
@@ -629,8 +640,10 @@ namespace TimelineJam
 
             ev.opens = preWell && !preBloom && !preStone;
             ev.expires = preFireRemaining == 1 && !ev.used;
-            if (ev.opens && string.IsNullOrEmpty(ev.lateHint)) ev.lateHint = "走完这一格，月花开了。";
-            if (ev.expires && string.IsNullOrEmpty(ev.lateHint)) ev.lateHint = "最后一点火星被风吹散了。";
+            if (ev.opens && string.IsNullOrEmpty(ev.lateHint))
+                ev.lateHint = Pick(p != null ? p.lateBloom : null, "走完这一格，月花开了。");
+            if (ev.expires && string.IsNullOrEmpty(ev.lateHint))
+                ev.lateHint = Pick(p != null ? p.lateFireExpire : null, "最后一点火星被风吹散了。");
 
             currentNodeIndex = slot;
             NodeEntered?.Invoke(slot);
@@ -732,18 +745,29 @@ namespace TimelineJam
 
         private string BuildResultLine()
         {
-            if (IsSuccess()) return "石桥托住了最后一束月光。旅人到家了。";
-            if (!HasFlag("Well")) return "种子没喝到井水，巨人还在沉睡。";
-            if (!HasFlag("Stone") && !HasFlag("Gate")) return "巨人还在沉睡，门上的荆棘也还在。";
+            LevelPresentation p = presentation;
+            if (IsSuccess()) return Pick(p != null ? p.resultSuccess : null, "石桥托住了最后一束月光。旅人到家了。");
+            if (!HasFlag("Well")) return Pick(p != null ? p.resultNoWell : null, "种子没喝到井水，巨人还在沉睡。");
+            if (!HasFlag("Stone") && !HasFlag("Gate"))
+                return Pick(p != null ? p.resultNoStoneOrGate : null, "巨人还在沉睡，门上的荆棘也还在。");
             if (!HasFlag("Stone"))
             {
                 int watered = FindSelectionIndex("well");
                 int stone = FindSelectionIndex("stone");
-                return watered < stone ? "花开晚了。门已开，石桥仍在水下。" : "旅人见到巨人时，还没浇过花。";
+                return watered < stone
+                    ? Pick(p != null ? p.resultFlowerLate : null, "花开晚了。门已开，石桥仍在水下。")
+                    : Pick(p != null ? p.resultNeverWatered : null, "旅人见到巨人时，还没浇过花。");
             }
             int lit = FindSelectionIndex("fire");
             int gate = FindSelectionIndex("gate");
-            return lit < gate ? "桥已升起，火却在抵达门前熄灭了。" : "桥已升起，旅人经过门时还没取火。";
+            return lit < gate
+                ? Pick(p != null ? p.resultFireExpired : null, "桥已升起，火却在抵达门前熄灭了。")
+                : Pick(p != null ? p.resultNoFireBeforeGate : null, "桥已升起，旅人经过门时还没取火。");
+        }
+
+        private static string Pick(string value, string fallback)
+        {
+            return string.IsNullOrEmpty(value) ? fallback : value;
         }
 
         private int FindSelectionIndex(string timelineId)

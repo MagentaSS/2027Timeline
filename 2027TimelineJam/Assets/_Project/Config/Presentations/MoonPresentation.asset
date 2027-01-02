@@ -1,0 +1,193 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a830ad5dc36a27489ea37ded15aaa5f, type: 3}
+  m_Name: MoonPresentation
+  m_EditorClassIdentifier: 
+  levelId: moon_before_set
+  kicker: "\u5C71\u8C37\u5F52\u9014"
+  coverTitle: "\u6708\u4EAE\u843D\u4E0B\u4E4B\u524D"
+  coverQuote: "\u201C\u6708\u4EAE\u843D\u4E0B\u4E4B\u524D\uFF0C\u6211\u60F3\u56DE\u5230\u5C71\u90A3\u8FB9\u3002\u201D"
+  coverSprite: {fileID: 21300000, guid: 2a56118ab4e93f24b945b3c3c73f3640, type: 3}
+  rulesTitle: "\u6708\u843D\u524D\uFF0C\u7A7F\u8FC7\u5C71\u8C37"
+  rulesBody: "\u5F52\u9014\u4E0A\uFF0C\u77F3\u6865\u6C89\u5728\u6C34\u4E0B\uFF0C\u8346\u68D8\u5C01\u4F4F\u4E86\u5927\u95E8\u3002\u8BF7\u4E3A\u65C5\u4EBA\u5B89\u6392\u6CBF\u9014\u7684\u4E94\u6B21\u76F8\u9047\uFF0C\u5728\u540C\u4E00\u6B21\u65C5\u7A0B\u4E2D<color=#12564e><b>\u5524\u9192\u5DE8\u4EBA\u6258\u8D77\u77F3\u6865\uFF0C\u70E7\u5F00\u8346\u68D8\u95E8</b></color>\u3002\n\n\xB7
+    \u5728\u82B1\u56ED\u63A5\u4F4F\u79CD\u5B50\uFF0C\u5E26\u5230\u53E4\u4E95\u6D47\u6C34\u3002\u6D47\u6C34\u540E\u8981<color=#12564e><b>\u518D\u8D70\u5B8C\u4E00\u6574\u683C</b></color>\uFF0C\u6708\u82B1\u624D\u4F1A\u76DB\u5F00\u3002\u77F3\u5DE8\u4EBA\u95FB\u5230\u82B1\u9999\u5C31\u4F1A\u9192\u6765\u3002\n\xB7
+    \u4ECE\u796D\u575B\u53D6\u706B\uFF0C\u7528\u706B\u70E7\u5F00\u8346\u68D8\u95E8\u3002\u9759\u591C\u91CC\uFF0C\u706B\u80FD\u6491\u8FC7\u63A5\u4E0B\u6765\u7684<color=#12564e><b>\u4E24\u683C</b></color>\u3002\u6362\u6210\u98CE\u591C\uFF0C\u53EA\u80FD\u6491\u8FC7<color=#12564e><b>\u4E00\u683C</b></color>\u3002\n\n\u6309\u4F4F\u4E00\u5F20\u5361\u7247\uFF0C\u5DE6\u53F3\u62D6\u52A8\u5C31\u80FD\u770B\u5230\u540C\u4E00\u5904\u666F\u7269\u5728\u4E0D\u540C\u65F6\u523B\u7684\u6837\u5B50\u3002\u677E\u624B\u4EA4\u6362\u4F4D\u7F6E\u3002\u70B9\u300C\u4ECE\u5934\u9884\u89C8\u300D\u53EF\u4EE5\u770B\u5B8C\u8FD9\u4E00\u591C\uFF0C\u9884\u89C8\u65F6\u65C5\u4EBA\u4E0D\u4F1A\u51FA\u73B0\u3002\n\n\u70B9\u4E0A\u65B9\u300C\u8FD0\u884C\u65F6\u95F4\u8F74\u300D\u8BA9\u65C5\u4EBA\u51FA\u53D1\u3002\u6BCF\u6B21\u51FA\u53D1\u90FD\u4F1A\u6E05\u7A7A\u4E0A\u4E00\u6B21\u65C5\u7A0B\u7684\u7269\u54C1\u548C\u8FDB\u5EA6\u3002"
+  openingSprite: {fileID: 21300000, guid: 3a40b2fa4015a114abc2d07101a66630, type: 3}
+  endingWinSprite: {fileID: 21300000, guid: aae5f22f8f4574d489bc6788e8947863, type: 3}
+  endingFailSprite: {fileID: 21300000, guid: 2cf51264204ba6a40a37c6e77ff959bb, type: 3}
+  hudTitle: "\u6708\u4EAE\u843D\u4E0B\u4E4B\u524D"
+  intentText: "\u5524\u9192\u5DE8\u4EBA\u6258\u6865 \xB7 \u70E7\u5F00\u8346\u68D8\u95E8"
+  routeStartLabel: "\u51FA\u53D1"
+  routeEndLabel: "\u5F52\u9014"
+  observeLabel: "\u89C2\u5BDF"
+  slotPrefix: "\u7B2C"
+  slotSuffix: " \u683C"
+  separator: " \xB7 "
+  openingBadge: "\u6708\u5347 \xB7 \u51FA\u53D1"
+  endingBadge: "\u6708\u843D \xB7 \u5F52\u9014"
+  successBadge: "\u6E21\u8FC7\u5C71\u8C37"
+  failureBadge: "\u672A\u80FD\u6E21\u8FC7"
+  openingLine: "\u6708\u843D\u524D\uFF0C\u5524\u9192\u5B88\u6865\u4EBA\uFF0C\u70B9\u71C3\u95E8\u4E0A\u7684\u8346\u68D8\u3002"
+  endingLine: "\u6708\u4EAE\u6C89\u5165\u5C71\u8C37\u3002"
+  hintEdit: "\u62D6\u52A8\u770B\u53D8\u5316 \xB7 \u677E\u624B\u6362\u4F4D"
+  hintPreview: "\u5355\u72EC\u89C2\u5BDF \xB7 \u65C5\u4EBA\u4E0D\u5728\u573A"
+  hintRun: "\u62D6\u52A8\u8FDB\u5EA6\u6761\u56DE\u770B\u65C5\u7A0B"
+  hintRetry: "\u62D6\u52A8\u6362\u4F4D \xB7 \u518D\u8D70\u4E00\u6B21"
+  hintSuccessCalm: "\u8BD5\u8BD5\u98CE\u591C\uFF0C\u706B\u53EA\u80FD\u518D\u71C3\u4E00\u683C"
+  hintSuccessWindy: "\u98CE\u591C\u5F52\u9014 \xB7 \u5DF2\u901A\u5173"
+  calmWindName: "\u9759\u591C"
+  windyWindName: "\u98CE\u591C"
+  calmWindHint: "\u706B\u71C3\u4E24\u683C"
+  windyWindHint: "\u706B\u71C3\u4E00\u683C"
+  flowerLabel: "\u6708\u82B1"
+  fireLabel: "\u706B\u79CD"
+  bridgeLabel: "\u77F3\u6865"
+  gateLabel: "\u8346\u68D8\u95E8"
+  flowerInspectHint: "\u6D47\u6C34\u540E\u518D\u8FC7\u4E00\u683C\u5F00\u653E"
+  fireInspectHintCalm: "\u53D6\u706B\u540E\u80FD\u8D70\u4E24\u683C"
+  fireInspectHintWindy: "\u53D6\u706B\u540E\u80FD\u8D70\u4E00\u683C"
+  flowerStatusNone: "\u5C1A\u672A\u53D6\u5F97"
+  flowerStatusSeed: "\u79CD\u5B50"
+  flowerStatusBud: "\u542B\u82DE"
+  flowerStatusOpening: "\u6B63\u5728\u7EFD\u5F00"
+  flowerStatusBloom: "\u76DB\u5F00"
+  flowerStatusGiven: "\u5DF2\u8D60\u7ED9\u5DE8\u4EBA"
+  fireStatusNone: "\u5C1A\u672A\u53D6\u5F97"
+  fireStatusExtinguished: "\u7184\u706D"
+  fireStatusUsed: "\u5DF2\u70E7\u5F00\u95E8"
+  fireStatusLast: "\u6700\u540E\u4E00\u683C"
+  fireStatusRemainingPrefix: "\u5269 "
+  fireStatusRemainingSuffix: " \u683C"
+  fireStatusAtAltarCalm: "\u8FD8\u80FD\u8D70 \u4E24 \u683C"
+  fireStatusAtAltarWindy: "\u8FD8\u80FD\u8D70 \u4E00 \u683C"
+  bridgeAsleep: "\u5DE8\u4EBA\u6C89\u7761"
+  bridgeAwake: "\u5DE8\u4EBA\u5DF2\u9192"
+  gateClosed: "\u95E8\u4ECD\u7D27\u95ED"
+  gateOpen: "\u95E8\u5DF2\u6253\u5F00"
+  seedSuccess: "\u65C5\u4EBA\u63A5\u4F4F\u4E86\u6708\u82B1\u7684\u79CD\u5B50\u3002"
+  wellSuccess: "\u4E00\u6EF4\u4E95\u6C34\uFF0C\u50AC\u51FA\u4E86\u5C0F\u5C0F\u7684\u82B1\u82DE\u3002"
+  wellNoSeed: "\u624B\u4E2D\u6CA1\u6709\u79CD\u5B50\uFF0C\u4E95\u6C34\u4ECE\u6307\u7F1D\u95F4\u6D41\u8D70\u3002"
+  stoneSuccess: "\u82B1\u9999\u98D8\u8FDB\u77F3\u7F1D\uFF0C\u5DE8\u4EBA\u7741\u5F00\u4E86\u773C\u3002"
+  stoneBudding: "\u5DE8\u4EBA\u95FB\u4E86\u95FB\uFF0C\u82B1\u82DE\u8FD8\u6CA1\u6709\u6253\u5F00\u3002"
+  stoneDrySeed: "\u5E72\u71E5\u7684\u79CD\u5B50\u5524\u4E0D\u9192\u5DE8\u4EBA\u3002"
+  stoneNoItems: "\u5DE8\u4EBA\u7B49\u7740\u4E00\u6735\u6708\u82B1\u3002"
+  stoneLate: "\u8D70\u8FC7\u5DE8\u4EBA\u8EAB\u8FB9\uFF0C\u6708\u82B1\u624D\u5F00\u4E86\u3002"
+  fireSuccessCalm: "\u53D6\u5230\u706B\u79CD\u3002\u5B83\u8FD8\u80FD\u7167\u4EAE\u63A5\u4E0B\u6765\u7684\u4E24\u683C\u3002"
+  fireSuccessWindy: "\u98CE\u522E\u8D77\u6765\u4E86\uFF0C\u706B\u79CD\u53EA\u80FD\u518D\u6491\u4E00\u683C\u3002"
+  gateSuccess: "\u706B\u82D7\u6500\u4E0A\u8346\u68D8\uFF0C\u95E8\u5F00\u4E86\u3002"
+  gateEmber: "\u65C5\u4EBA\u4E3E\u8D77\u706B\u628A\uFF0C\u53EA\u5269\u4E00\u7F15\u9752\u70DF\u3002"
+  gateNoFire: "\u8346\u68D8\u6321\u4F4F\u4E86\u8DEF\uFF0C\u65C5\u4EBA\u624B\u4E2D\u6CA1\u6709\u706B\u3002"
+  lateBloom: "\u8D70\u5B8C\u8FD9\u4E00\u683C\uFF0C\u6708\u82B1\u5F00\u4E86\u3002"
+  lateFireExpire: "\u6700\u540E\u4E00\u70B9\u706B\u661F\u88AB\u98CE\u5439\u6563\u4E86\u3002"
+  resultSuccess: "\u77F3\u6865\u6258\u4F4F\u4E86\u6700\u540E\u4E00\u675F\u6708\u5149\u3002\u65C5\u4EBA\u5230\u5BB6\u4E86\u3002"
+  resultNoWell: "\u79CD\u5B50\u6CA1\u559D\u5230\u4E95\u6C34\uFF0C\u5DE8\u4EBA\u8FD8\u5728\u6C89\u7761\u3002"
+  resultNoStoneOrGate: "\u5DE8\u4EBA\u8FD8\u5728\u6C89\u7761\uFF0C\u95E8\u4E0A\u7684\u8346\u68D8\u4E5F\u8FD8\u5728\u3002"
+  resultFlowerLate: "\u82B1\u5F00\u665A\u4E86\u3002\u95E8\u5DF2\u5F00\uFF0C\u77F3\u6865\u4ECD\u5728\u6C34\u4E0B\u3002"
+  resultNeverWatered: "\u65C5\u4EBA\u89C1\u5230\u5DE8\u4EBA\u65F6\uFF0C\u8FD8\u6CA1\u6D47\u8FC7\u82B1\u3002"
+  resultFireExpired: "\u6865\u5DF2\u5347\u8D77\uFF0C\u706B\u5374\u5728\u62B5\u8FBE\u95E8\u524D\u7184\u706D\u4E86\u3002"
+  resultNoFireBeforeGate: "\u6865\u5DF2\u5347\u8D77\uFF0C\u65C5\u4EBA\u7ECF\u8FC7\u95E8\u65F6\u8FD8\u6CA1\u53D6\u706B\u3002"
+  timelines:
+  - timelineId: seed
+    icon: {fileID: 21300000, guid: bfe89c4720176424693199ddac936970, type: 3}
+    stages:
+    - {fileID: 21300000, guid: b13eb18b13c401a4bbc5326758ae4856, type: 3}
+    - {fileID: 21300000, guid: 5c41decf607eb244ab5879d1daa50d94, type: 3}
+    - {fileID: 21300000, guid: 7e3a1d1d711aa3342813182c9bfc3052, type: 3}
+    - {fileID: 21300000, guid: a824daaff74cc6c4e92c229f42383e7e, type: 3}
+    - {fileID: 21300000, guid: 5edf600d555ec2a4a830dabf39496956, type: 3}
+    windyStages: []
+    arrivalLine: "\u6797\u95F4\u7684\u53F6\u7247\u6258\u7740\u4E00\u7C92\u79CD\u5B50\u3002"
+    inspectLines:
+    - "\u82B1\u5F00\u6EE1\u85E4\u67B6\uFF0C\u53F6\u5FC3\u6258\u7740\u4E00\u7C92\u79CD\u5B50\u3002"
+    - "\u82B1\u74E3\u7EB7\u7EB7\u98D8\u843D\u3002\u79CD\u5B50\u8FD8\u5728\u7B49\u4E00\u6EF4\u4E95\u6C34\u3002"
+    - "\u85E4\u53F6\u5F00\u59CB\u6CDB\u9EC4\uFF0C\u79CD\u5B50\u4ECD\u6CA1\u53D1\u82BD\u3002"
+    - "\u843D\u53F6\u94FA\u6EE1\u77F3\u9636\u3002\u73B0\u5728\u6458\u79CD\uFF0C\u8FD8\u6765\u5F97\u53CA\u5F00\u82B1\u5417\uFF1F"
+    - "\u85E4\u4E0A\u53EA\u5269\u4E00\u7C92\u79CD\u5B50\uFF0C\u6708\u4EAE\u5C31\u8981\u843D\u4E0B\u4E86\u3002"
+    windyInspectLines: []
+  - timelineId: well
+    icon: {fileID: 21300000, guid: 416440c99e266bb4a98ac8e3b88a94ab, type: 3}
+    stages:
+    - {fileID: 21300000, guid: bc7f854b2014c5542a5e455be2f540d9, type: 3}
+    - {fileID: 21300000, guid: d0c2da5bcc7077249a5ff288fce9d1a2, type: 3}
+    - {fileID: 21300000, guid: d28e38655e77f2e4daf55e08e095170f, type: 3}
+    - {fileID: 21300000, guid: e924281a254c2264fbac1b479587473a, type: 3}
+    - {fileID: 21300000, guid: 41f4c4b9df79f0143a71252db0a27801, type: 3}
+    windyStages: []
+    arrivalLine: "\u4E95\u53E3\u60AC\u7740\u4E00\u6EF4\u6C34\u3002"
+    inspectLines:
+    - "\u4E95\u8FB9\u843D\u7740\u4E00\u7C92\u79CD\u5B50\u3002"
+    - "\u4E95\u6C34\u6F2B\u8FC7\u77F3\u6CBF\uFF0C\u6D47\u6E7F\u4E86\u79CD\u5B50\u3002"
+    - "\u8FD9\u4E00\u683C\uFF0C\u82B1\u82DE\u8FD8\u7D27\u7D27\u5408\u7740\u3002"
+    - "\u7B49\u8FC7\u4E00\u6574\u683C\uFF0C\u6708\u82B1\u7EC8\u4E8E\u5F00\u4E86\u3002"
+    - "\u6C34\u6D41\u6E10\u7EC6\uFF0C\u4E95\u8FB9\u5DF2\u5F00\u6EE1\u6708\u82B1\u3002"
+    windyInspectLines: []
+  - timelineId: stone
+    icon: {fileID: 21300000, guid: 5eed052f7fe761f40a5d1e8fe816a15c, type: 3}
+    stages:
+    - {fileID: 21300000, guid: 0385083db5b8f9343aad5e1602c526ca, type: 3}
+    - {fileID: 21300000, guid: 4e4694974c5b7eb49bbe6b3fbc8c74aa, type: 3}
+    - {fileID: 21300000, guid: 4d910444159a36e4aac8d05e898c4655, type: 3}
+    - {fileID: 21300000, guid: 7030225d4bb8e5348aa27e17afea9ccd, type: 3}
+    - {fileID: 21300000, guid: 45500f9c8a3b9284886a42ceaa0e7859, type: 3}
+    windyStages: []
+    arrivalLine: "\u65C5\u4EBA\u5411\u5DE8\u4EBA\u644A\u5F00\u624B\u638C\u3002"
+    inspectLines:
+    - "\u5DE8\u4EBA\u7761\u5F97\u6B63\u6C89\u3002\u4ED6\u68A6\u89C1\u4E00\u7C92\u79CD\u5B50\u3002"
+    - "\u4E00\u6EF4\u4E95\u6C34\u843D\u8FDB\u4E86\u5DE8\u4EBA\u7684\u68A6\u91CC\u3002"
+    - "\u68A6\u91CC\u8FD8\u662F\u82B1\u82DE\uFF0C\u5DE8\u4EBA\u95FB\u4E0D\u5230\u82B1\u9999\u3002"
+    - "\u5DE8\u4EBA\u68A6\u89C1\u4E00\u6735\u76DB\u5F00\u7684\u6708\u82B1\uFF0C\u8F7B\u8F7B\u55C5\u4E86\u55C5\u3002"
+    - "\u68A6\u91CC\uFF0C\u77F3\u6865\u968F\u7740\u82B1\u9999\u6D6E\u51FA\u4E86\u6C34\u9762\u3002"
+    windyInspectLines: []
+  - timelineId: fire
+    icon: {fileID: 21300000, guid: 40df2d11e9c8c1741b0c1ccef9774e68, type: 3}
+    stages:
+    - {fileID: 21300000, guid: bb021d07470c5f0418ae6a8cc961323c, type: 3}
+    - {fileID: 21300000, guid: 8d629edd6ac29a340ba5e09a8b335158, type: 3}
+    - {fileID: 21300000, guid: fe04cd8253e87e84bbf140b4e6c5dd01, type: 3}
+    - {fileID: 21300000, guid: f7e4e31eb15a31449be80588eafaf218, type: 3}
+    - {fileID: 21300000, guid: 723a7faadd70daf4bbb4ac36675b25ba, type: 3}
+    windyStages:
+    - {fileID: 21300000, guid: de0d9d11ffcd9bc4ca02a041e526c3eb, type: 3}
+    - {fileID: 21300000, guid: b48661e3f00b300489650e4dde720bdc, type: 3}
+    - {fileID: 21300000, guid: 4620cdb1ace9a0b41a263fb364391591, type: 3}
+    - {fileID: 21300000, guid: 82e34619e0798a745a96b6ffc6b909a4, type: 3}
+    - {fileID: 21300000, guid: aa05316ccf339b24180879cfe265c789, type: 3}
+    arrivalLine: "\u65C5\u4EBA\u4F38\u624B\u53D6\u706B\u3002"
+    inspectLines:
+    - "\u77F3\u7897\u91CC\uFF0C\u706B\u79CD\u70E7\u5F97\u6B63\u65FA\u3002"
+    - "\u4E00\u7C07\u706B\u82D7\u79BB\u5F00\u77F3\u7897\uFF0C\u968F\u98CE\u98D8\u8FDC\u3002"
+    - "\u98D8\u51FA\u4E00\u683C\uFF0C\u706B\u82D7\u8FD8\u4EAE\u7740\u3002"
+    - "\u98D8\u51FA\u4E24\u683C\uFF0C\u706B\u82D7\u53EA\u5269\u6700\u540E\u4E00\u70B9\u3002"
+    - "\u98D8\u51FA\u4E09\u683C\uFF0C\u706B\u82D7\u7184\u706D\u4E86\u3002"
+    windyInspectLines:
+    - "\u77F3\u7897\u91CC\uFF0C\u706B\u79CD\u70E7\u5F97\u6B63\u65FA\u3002"
+    - "\u4E00\u7C07\u706B\u82D7\u79BB\u5F00\u77F3\u7897\uFF0C\u968F\u98CE\u98D8\u8FDC\u3002"
+    - "\u98CE\u6025\uFF0C\u98D8\u51FA\u4E00\u683C\u7684\u706B\u82D7\u5DF2\u5FEB\u7184\u706D\u3002"
+    - "\u98D8\u51FA\u4E24\u683C\uFF0C\u53EA\u5269\u4E00\u7F15\u70DF\u3002"
+    - "\u70DF\u6563\u4E86\uFF0C\u53EA\u6709\u77F3\u7897\u91CC\u7684\u706B\u8FD8\u5728\u70E7\u3002"
+  - timelineId: gate
+    icon: {fileID: 21300000, guid: 4c125da3ba2b6fe4bb35d55fc815a945, type: 3}
+    stages:
+    - {fileID: 21300000, guid: cef918ae85b24e944824fad4ed2949e0, type: 3}
+    - {fileID: 21300000, guid: 916bc9d04651ea84b8c5783579438ff5, type: 3}
+    - {fileID: 21300000, guid: 4f0584292cb575041bcaa9e0a98ddf6d, type: 3}
+    - {fileID: 21300000, guid: 3e67c64c2c84120478a4618a806ce047, type: 3}
+    - {fileID: 21300000, guid: 92edfae0b1b3ac8439b1f3102cb83172, type: 3}
+    windyStages: []
+    arrivalLine: "\u5E72\u67AF\u7684\u8346\u68D8\u7F20\u4F4F\u4E86\u95E8\u3002"
+    inspectLines:
+    - "\u9752\u85E4\u7F20\u4F4F\u95E8\u811A\uFF0C\u5C16\u523A\u6321\u4F4F\u4E86\u53BB\u8DEF\u3002"
+    - "\u85E4\u8513\u6500\u4E0A\u95E8\u73AF\uFF0C\u53F6\u7F18\u6E10\u6E10\u53D1\u9EC4\u3002"
+    - "\u8346\u68D8\u8D8A\u7F20\u8D8A\u5BC6\uFF0C\u5E72\u53F6\u843D\u4E86\u4E00\u5730\u3002"
+    - "\u5C16\u523A\u722C\u4E0A\u95E8\u6963\uFF0C\u67AF\u85E4\u4E00\u78B0\u706B\u661F\u5C31\u4F1A\u71C3\u8D77\u3002"
+    - "\u8346\u68D8\u88F9\u4F4F\u4E86\u6574\u6247\u95E8\u3002\u706B\u79CD\u80FD\u6491\u5230\u8FD9\u91CC\u5417\uFF1F"
+    windyInspectLines: []
