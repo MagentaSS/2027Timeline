@@ -37,7 +37,7 @@ namespace TimelineJam
             m_owner = GetComponentInParent<SelectionUI>();
         }
 
-        public void SetStyle(string label, Color backgroundColor, Color textColor, Color outlineColor, float outlineWidth, Color iconColor)
+        public void SetStyle(string label, Color backgroundColor, Color textColor, Color outlineColor, float outlineWidth, Color iconColor, Sprite iconSprite)
         {
             if (m_background != null) m_background.color = backgroundColor;
             if (m_label != null)
@@ -51,7 +51,12 @@ namespace TimelineJam
                 m_outline.effectColor = outlineColor;
                 m_outline.effectDistance = new Vector2(outlineWidth, -outlineWidth);
             }
-            if (m_icon != null) m_icon.color = iconColor;
+            if (m_icon != null)
+            {
+                m_icon.sprite = iconSprite;
+                m_icon.color = iconSprite != null ? Color.white : iconColor;
+                m_icon.preserveAspect = true;
+            }
         }
 
         public void OnPointerClick(PointerEventData eventData)

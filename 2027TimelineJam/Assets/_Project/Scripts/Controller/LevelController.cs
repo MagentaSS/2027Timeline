@@ -9,6 +9,8 @@ namespace TimelineJam
     /// <summary>
     /// The single entry point of a level:
     /// Choosing (inspect / swap / preview) -> Playing (fixed opening, five slots, fixed ending) -> Settled.
+    /// This prototype mirrors the "月亮落下之前" HTML: timeline locations own five visual moments,
+    /// while a formal run resolves the traveller's five events using timed flags.
     /// </summary>
     [DisallowMultipleComponent]
     public class LevelController : MonoBehaviour
@@ -18,6 +20,25 @@ namespace TimelineJam
             Choosing,
             Playing,
             Settled
+        }
+
+        [Serializable]
+        public class RunEvent
+        {
+            public string timelineId;
+            public bool success;
+            public string phrase = string.Empty;
+            public string lateHint = string.Empty;
+
+            public bool hasSeed;
+            public bool wet;
+            public bool hadFire;
+            public bool used;
+            public bool gave;
+            public bool grown;
+            public bool opens;
+            public bool expires;
+            public int heat;
         }
 
         [Header("References")]
@@ -35,7 +56,7 @@ namespace TimelineJam
         [SerializeField] private bool debugAutoSolve = false;
         [SerializeField] private bool logFlow = true;
 
-        private const float FailureReturnDelaySeconds = 2f;
+        private const float TimeEpsilon = 0.0001f;
 
         [Header("View hooks (optional)")]
         public UnityEvent onSuccess = new UnityEvent();
@@ -45,11 +66,15 @@ namespace TimelineJam
         public event Action<Phase> PhaseChanged;
         public event Action<int> NodeEntered;
         public event Action<string> FlagRaised;
+        public event Action<string> FlagRemoved;
         public event Action SelectionChanged;
         public event Action<bool> Settled;
 
         private readonly List<string> selections = new List<string>();
-        private readonly HashSet<string> activeFlags = new HashSet<string>();
+        // duration < 0 means permanent; duration > 0 is how many more slot actions it can survive.
+        private readonly Dictionary<string, int> flagDurations = new Dictionary<string, int>();
+        private readonly HashSet<string> flagsRaisedThisAction = new HashSet<string>();
+        private readonly List<RunEvent> runEvents = new List<RunEvent>();
 
         private Phase phase = Phase.Choosing;
         private int selectedSlot = -1;
@@ -59,6 +84,14 @@ namespace TimelineJam
         private Coroutine previewRoutine;
         private bool lastSuccess;
         private bool hasResult;
+        private string resultLine = string.Empty;
+
+        private float runTime;
+        private bool playbackPaused;
+        private float playbackSpeed = 1f;
+        private int wind = 2;
+        private int runEnteredCount;
+        private int runExitedCount;
 
         public LevelConfig Config { get { return config; } }
         public Phase CurrentPhase { get { return phase; } }
@@ -67,9 +100,39 @@ namespace TimelineJam
         public int CurrentNodeIndex { get { return currentNodeIndex; } }
         public bool IsPreviewing { get { return isPreviewing; } }
         public IReadOnlyList<string> SelectedTimelines { get { return selections; } }
-        public IReadOnlyCollection<string> ActiveFlags { get { return activeFlags; } }
+        public IReadOnlyCollection<string> ActiveFlags { get { return flagDurations.Keys; } }
         public bool LastSuccess { get { return lastSuccess; } }
         public bool HasResult { get { return hasResult; } }
+        public int CurrentWind { get { return wind; } }
+        public float PlaybackSpeed { get { return playbackSpeed; } }
+        public bool IsPlaybackPaused { get { return playbackPaused; } }
+        public float RunTime { get { return runTime; } }
+        public float RunTotalDuration { get { return config != null ? config.RunTotalDuration : 0f; } }
+        public float EndingStartTime { get { return config != null && config.nodes != null && config.nodes.Count > 0 ? config.NodeEndTime(config.nodes.Count - 1) : 0f; } }
+
+        public float CurrentNodeProgress
+        {
+            get
+            {
+                if (config == null || config.nodes == null || CurrentStage != "Nodes") return 0f;
+                if (currentNodeIndex < 0 || currentNodeIndex >= config.nodes.Count) return 0f;
+                float start = config.NodeStartTime(currentNodeIndex);
+                float end = config.NodeEndTime(currentNodeIndex);
+                if (end <= start) return 0f;
+                return Mathf.Clamp01((runTime - start) / (end - start));
+            }
+        }
+
+        public string ResultLine
+        {
+            get
+            {
+                if (hasResult) return resultLine;
+                if (config != null && phase == Phase.Playing && runTime >= EndingStartTime - TimeEpsilon)
+                    return BuildResultLine();
+                return resultLine;
+            }
+        }
 
         public bool DebugAutoSolve
         {
@@ -99,10 +162,14 @@ namespace TimelineJam
             playbackRoutine = null;
             previewRoutine = null;
             isPreviewing = false;
+            playbackPaused = false;
+            playbackSpeed = 1f;
+            wind = config != null ? Mathf.Clamp(config.initialWind, 1, 2) : 2;
             phase = Phase.Choosing;
             CurrentStage = "Choosing";
             selectedSlot = -1;
             currentNodeIndex = -1;
+            runTime = 0f;
 
             selections.Clear();
             if (config != null && config.nodes != null)
@@ -127,13 +194,14 @@ namespace TimelineJam
             playbackRoutine = null;
             previewRoutine = null;
             isPreviewing = false;
+            playbackPaused = false;
         }
 
         // ---------------------------------------------------------------------
-        // Choosing: inspect, swap, preview
+        // Choosing: inspect, swap, preview, wind
         // ---------------------------------------------------------------------
 
-        /// <summary>Single click: inspect this slot's timeline at this position's moment.</summary>
+        /// <summary>Single click: inspect this slot's location at this position's moment.</summary>
         public void SelectSlot(int slotIndex)
         {
             if (phase != Phase.Choosing || config == null) return;
@@ -187,6 +255,29 @@ namespace TimelineJam
             SelectionChanged?.Invoke();
         }
 
+        /// <summary>Wind is a level-wide rule variant. It can only change while not previewing or running.</summary>
+        public void SetWind(int newWind)
+        {
+            if (config == null || phase == Phase.Playing || isPreviewing) return;
+            int clamped = newWind == 1 ? 1 : 2;
+            if (wind == clamped) return;
+
+            wind = clamped;
+            if (phase == Phase.Settled)
+            {
+                EnterEditingState();
+            }
+            else if (selectedSlot >= 0 && selectedSlot < selections.Count)
+            {
+                StopAllActivity();
+                currentNodeIndex = selectedSlot;
+                CurrentStage = "Choosing";
+                ShowSelectedSlotFrame();
+            }
+            if (logFlow) Debug.Log($"[Timeline] Wind set to {(wind == 1 ? "风夜（火燃一格）" : "静夜（火燃两格）")}.");
+            SelectionChanged?.Invoke();
+        }
+
         /// <summary>
         /// Preview the selected slot's own timeline: from slot 1 when fromStart is true,
         /// otherwise from the selected slot. No hero, no flags, no settlement.
@@ -198,11 +289,6 @@ namespace TimelineJam
             if (selectedSlot < 0 || selectedSlot >= selections.Count)
             {
                 Debug.LogWarning("[Timeline] Select a slot before previewing.", this);
-                return;
-            }
-            if (timelinePlayer == null)
-            {
-                Debug.LogError("[Timeline] TimelinePlayer is missing; cannot preview.", this);
                 return;
             }
 
@@ -239,16 +325,20 @@ namespace TimelineJam
                 currentNodeIndex = i;
                 NodeEntered?.Invoke(i);
                 if (logFlow) Debug.Log($"[Timeline] Preview '{source.id}' at slot {i + 1}.");
-                float normalizedStart = totalDuration > 0f ? Mathf.Clamp01(elapsed / totalDuration) : 0f;
-                timelinePlayer.PlaySegment(source, normalizedStart);
+                if (timelinePlayer != null && source.tracks != null && source.tracks.Count > 0)
+                {
+                    float normalizedStart = totalDuration > 0f ? Mathf.Clamp01(elapsed / totalDuration) : 0f;
+                    timelinePlayer.PlaySegment(source, normalizedStart);
+                }
 
                 float wait = Mathf.Max(0f, node.duration);
-                if (wait > 0f) yield return new WaitForSeconds(wait);
+                if (wait > 0f) yield return WaitPlayback(wait);
                 elapsed += wait;
             }
 
             isPreviewing = false;
             previewRoutine = null;
+            playbackPaused = false;
             CurrentStage = "Choosing";
             currentNodeIndex = selected;
             ShowSelectedSlotFrame();
@@ -256,13 +346,24 @@ namespace TimelineJam
             SelectionChanged?.Invoke();
         }
 
+        private IEnumerator WaitPlayback(float seconds)
+        {
+            float remaining = Mathf.Max(0f, seconds);
+            while (remaining > 0f)
+            {
+                if (!playbackPaused && playbackSpeed > 0f)
+                    remaining -= Time.deltaTime * playbackSpeed;
+                yield return null;
+            }
+        }
+
         // ---------------------------------------------------------------------
         // Formal run
         // ---------------------------------------------------------------------
 
         /// <summary>
-        /// Start a formal run: clear this run's flags/items/state, keep the arrangement,
-        /// play the fixed opening, the five arranged slots, the fixed ending, then settle.
+        /// Start a fresh formal run: clear this run's flags/items/state, keep the arrangement,
+        /// play opening -> five arranged slots -> ending, then settle.
         /// </summary>
         public void ConfirmSelection()
         {
@@ -272,17 +373,11 @@ namespace TimelineJam
                 Debug.LogWarning("[Timeline] LevelConfig has no nodes.", this);
                 return;
             }
-            if (timelinePlayer == null)
-            {
-                Debug.LogError("[Timeline] TimelinePlayer is missing; cannot start playback.", this);
-                return;
-            }
 
-            StopAllActivity();
             if (debugAutoSolve)
             {
-                FillCorrectArrangement();
-                Debug.Log("[Timeline] Debug auto-solve: arrangement set to the correct order.");
+                FillDebugArrangement();
+                Debug.Log("[Timeline] Debug auto-solve: arrangement set to a known solution.");
             }
             if (!ArrangementIsValid())
             {
@@ -290,114 +385,339 @@ namespace TimelineJam
                 return;
             }
 
-            // Reset animators while the hero / flag items are still active, then hide them.
-            timelinePlayer.StopAll(config);
-            ClearRunState();
-
-            phase = Phase.Playing;
-            CurrentStage = "Opening";
-            if (logFlow) Debug.Log($"[Timeline] Run started. Arrangement: [{string.Join(", ", selections)}]");
-            PhaseChanged?.Invoke(phase);
-            SelectionChanged?.Invoke();
-            playbackRoutine = StartCoroutine(PlayRoutine());
+            BeginRunAt(0f, false);
+            if (logFlow) Debug.Log($"[Timeline] Run started. Arrangement: [{string.Join(", ", selections)}], wind={(wind == 1 ? "风夜" : "静夜")}.");
         }
 
-        private IEnumerator PlayRoutine()
+        /// <summary>Jump the formal run to a specific time. Used by the progress scrubber.</summary>
+        public void SeekRunTime(float seconds)
         {
-            currentNodeIndex = -1;
-            if (heroObject != null) heroObject.SetActive(true);
+            if (config == null || isPreviewing) return;
+            if (phase != Phase.Playing && phase != Phase.Settled) return;
+            BeginRunAt(seconds, true);
+            if (logFlow) Debug.Log($"[Timeline] Run seek -> {runTime:0.##}s; playback paused.");
+        }
 
-            CurrentStage = "Opening";
-            if (logFlow) Debug.Log("[Timeline] Fixed opening.");
-            float opening = config != null ? Mathf.Max(0f, config.openingDuration) : 0f;
-            if (opening > 0f) yield return new WaitForSeconds(opening);
+        private void BeginRunAt(float targetTime, bool paused)
+        {
+            StopAllActivity();
+            if (timelinePlayer != null) timelinePlayer.StopAll(config);
+            ClearRunState();
 
-            CurrentStage = "Nodes";
-            float totalDuration = config.TotalDuration;
-            float elapsed = 0f;
+            float total = config.RunTotalDuration;
+            runTime = Mathf.Clamp(targetTime, 0f, total);
+            playbackPaused = paused;
+            phase = Phase.Playing;
+            runEnteredCount = 0;
+            runExitedCount = 0;
 
-            for (int i = 0; i < config.nodes.Count; i++)
+            int count = config.nodes.Count;
+            for (int i = 0; i < count; i++)
             {
-                NodeConfig node = config.nodes[i];
-                if (node == null)
+                float start = config.NodeStartTime(i);
+                float end = config.NodeEndTime(i);
+                if (runTime + TimeEpsilon >= start)
                 {
-                    Debug.LogWarning($"[Timeline] Node {i} is null; skipped.", this);
-                    continue;
-                }
-
-                currentNodeIndex = i;
-                string chosen = i < selections.Count ? selections[i] : string.Empty;
-
-                if (logFlow)
-                {
-                    Debug.Log($"[Timeline] Enter slot {i + 1} ('{node.nodeId}'): chosen='{chosen}', correct='{node.correctTimelineId}'.");
-                }
-                NodeEntered?.Invoke(i);
-
-                // Logical flag is decided on entering the slot; its item visuals may reveal later.
-                if (!string.IsNullOrEmpty(chosen) && chosen == node.correctTimelineId)
-                {
-                    RaiseFlags(node.flagsToRaise);
-                }
-                else if (logFlow)
-                {
-                    Debug.Log($"[Timeline] Slot {i + 1}: wrong timeline, no flags raised.");
-                }
-
-                TimelineConfig timeline = FindTimeline(chosen);
-                if (timeline == null)
-                {
-                    Debug.LogWarning($"[Timeline] Slot {i + 1}: timeline '{chosen}' not found; nothing to play.", this);
+                    ResolveArrival(i);
+                    runEnteredCount = i + 1;
+                    if (runTime + TimeEpsilon >= end)
+                    {
+                        AdvanceFlagTimers(i);
+                        runExitedCount = i + 1;
+                    }
+                    else
+                    {
+                        break;
+                    }
                 }
                 else
                 {
-                    float normalizedStart = totalDuration > 0f ? Mathf.Clamp01(elapsed / totalDuration) : 0f;
-                    timelinePlayer.PlaySegment(timeline, normalizedStart);
+                    break;
                 }
-
-                float wait = Mathf.Max(0f, node.duration);
-                if (wait > 0f) yield return new WaitForSeconds(wait);
-                elapsed += wait;
             }
 
-            currentNodeIndex = -1;
-            CurrentStage = "Ending";
-            if (logFlow) Debug.Log("[Timeline] Fixed ending.");
-            float ending = Mathf.Max(0f, config.endingDuration);
-            if (ending > 0f) yield return new WaitForSeconds(ending);
+            UpdateRunStage();
+            if (runTime >= total - TimeEpsilon)
+            {
+                FinishRun();
+                return;
+            }
 
-            bool success = IsSuccess();
-            lastSuccess = success;
+            PhaseChanged?.Invoke(phase);
+            SelectionChanged?.Invoke();
+            playbackRoutine = StartCoroutine(RunRoutine());
+        }
+
+        private IEnumerator RunRoutine()
+        {
+            while (true)
+            {
+                UpdateRunStage();
+                if (runTime >= config.RunTotalDuration - TimeEpsilon)
+                {
+                    FinishRun();
+                    yield break;
+                }
+
+                if (!playbackPaused && playbackSpeed > 0f)
+                {
+                    float boundary = NextRunBoundary(runTime);
+                    float dt = Time.deltaTime * playbackSpeed;
+                    if (dt > 0f)
+                    {
+                        float next = Mathf.Min(runTime + dt, boundary);
+                        if (next <= runTime + TimeEpsilon) next = Mathf.Min(boundary, runTime + TimeEpsilon);
+                        runTime = next;
+
+                        int count = config.nodes.Count;
+                        while (runEnteredCount < count && runTime + TimeEpsilon >= config.NodeStartTime(runEnteredCount))
+                        {
+                            ResolveArrival(runEnteredCount);
+                            runEnteredCount++;
+                        }
+                        while (runExitedCount < runEnteredCount && runTime + TimeEpsilon >= config.NodeEndTime(runExitedCount))
+                        {
+                            AdvanceFlagTimers(runExitedCount);
+                            runExitedCount++;
+                        }
+                    }
+                }
+
+                yield return null;
+            }
+        }
+
+        private float NextRunBoundary(float time)
+        {
+            float next = config.RunTotalDuration;
+            if (config.nodes != null)
+            {
+                for (int i = 0; i < config.nodes.Count; i++)
+                {
+                    float start = config.NodeStartTime(i);
+                    float end = config.NodeEndTime(i);
+                    if (start > time + TimeEpsilon) next = Mathf.Min(next, start);
+                    if (end > time + TimeEpsilon) next = Mathf.Min(next, end);
+                }
+            }
+            return next;
+        }
+
+        private void UpdateRunStage()
+        {
+            if (config == null || config.nodes == null || config.nodes.Count == 0) return;
+            float openingEnd = config.NodeStartTime(0);
+            float nodesEnd = config.NodeEndTime(config.nodes.Count - 1);
+
+            if (runTime < openingEnd - TimeEpsilon)
+            {
+                CurrentStage = "Opening";
+                currentNodeIndex = -1;
+                return;
+            }
+            if (runTime < nodesEnd - TimeEpsilon)
+            {
+                CurrentStage = "Nodes";
+                int index = -1;
+                for (int i = 0; i < config.nodes.Count; i++)
+                {
+                    if (runTime + TimeEpsilon >= config.NodeStartTime(i)) index = i;
+                    else break;
+                }
+                currentNodeIndex = index;
+                return;
+            }
+            CurrentStage = "Ending";
+            currentNodeIndex = -1;
+        }
+
+        private void ResolveArrival(int slot)
+        {
+            if (config == null || config.nodes == null || slot < 0 || slot >= config.nodes.Count) return;
+            string chosen = slot < selections.Count ? (selections[slot] ?? string.Empty) : string.Empty;
+
+            RunEvent ev = new RunEvent();
+            ev.timelineId = chosen;
+            ev.hasSeed = HasFlag("Seed");
+            ev.wet = HasFlag("Well");
+            ev.grown = HasFlag("Bloom");
+            ev.hadFire = HasFlag("FireTaken");
+            ev.heat = Mathf.Max(0, GetFlagRemaining("Fire"));
+            runEvents[slot] = ev;
+            flagsRaisedThisAction.Clear();
+
+            bool preSeed = ev.hasSeed;
+            bool preWell = ev.wet;
+            bool preBloom = ev.grown;
+            bool preStone = HasFlag("Stone");
+            bool preFireTaken = ev.hadFire;
+            int preFireRemaining = GetFlagRemaining("Fire");
+
+            switch (chosen)
+            {
+                case "seed":
+                    ev.success = true;
+                    ev.phrase = "旅人接住了月花的种子。";
+                    RaiseFlag("Seed", -1);
+                    break;
+                case "well":
+                    ev.success = preSeed;
+                    if (ev.success)
+                    {
+                        ev.phrase = "一滴井水，催出了小小的花苞。";
+                        RaiseFlag("Well", -1);
+                        RaiseFlag("Bud", 1);
+                    }
+                    else
+                    {
+                        ev.phrase = "手中没有种子，井水从指缝间流走。";
+                    }
+                    break;
+                case "stone":
+                    ev.success = preBloom;
+                    if (ev.success)
+                    {
+                        ev.phrase = "花香飘进石缝，巨人睁开了眼。";
+                        ev.gave = true;
+                        RaiseFlag("Stone", -1);
+                    }
+                    else if (preWell)
+                    {
+                        ev.phrase = "巨人闻了闻，花苞还没有打开。";
+                        ev.lateHint = "走过巨人身边，月花才开了。";
+                    }
+                    else if (preSeed)
+                    {
+                        ev.phrase = "干燥的种子唤不醒巨人。";
+                    }
+                    else
+                    {
+                        ev.phrase = "巨人等着一朵月花。";
+                    }
+                    break;
+                case "fire":
+                    ev.success = true;
+                    ev.phrase = wind == 2
+                        ? "取到火种。它还能照亮接下来的两格。"
+                        : "风刮起来了，火种只能再撑一格。";
+                    RaiseFlag("FireTaken", -1);
+                    RaiseFlag("Fire", config.FireLifetime(wind));
+                    break;
+                case "gate":
+                    ev.success = preFireRemaining > 0;
+                    if (ev.success)
+                    {
+                        ev.phrase = "火苗攀上荆棘，门开了。";
+                        ev.used = true;
+                        RemoveFlag("Fire");
+                        RaiseFlag("Gate", -1);
+                    }
+                    else if (preFireTaken)
+                    {
+                        ev.phrase = "旅人举起火把，只剩一缕青烟。";
+                    }
+                    else
+                    {
+                        ev.phrase = "荆棘挡住了路，旅人手中没有火。";
+                    }
+                    break;
+                default:
+                    ev.success = false;
+                    ev.phrase = string.Empty;
+                    break;
+            }
+
+            ev.opens = preWell && !preBloom && !preStone;
+            ev.expires = preFireRemaining == 1 && !ev.used;
+            if (ev.opens && string.IsNullOrEmpty(ev.lateHint)) ev.lateHint = "走完这一格，月花开了。";
+            if (ev.expires && string.IsNullOrEmpty(ev.lateHint)) ev.lateHint = "最后一点火星被风吹散了。";
+
+            currentNodeIndex = slot;
+            NodeEntered?.Invoke(slot);
+            if (logFlow)
+            {
+                Debug.Log($"[Timeline] Enter slot {slot + 1}: '{chosen}' -> {(ev.success ? "success" : "miss")}: {ev.phrase}");
+            }
+        }
+
+        /// <summary>
+        /// Every flag duration counts the future slot actions it can survive.
+        /// A flag raised in this action is skipped now, then loses 1 at the end of each following action.
+        /// </summary>
+        private void AdvanceFlagTimers(int slot)
+        {
+            List<string> keys = new List<string>(flagDurations.Keys);
+            List<string> expired = new List<string>();
+            for (int i = 0; i < keys.Count; i++)
+            {
+                string id = keys[i];
+                int remaining;
+                if (!flagDurations.TryGetValue(id, out remaining) || remaining <= 0) continue;
+                if (flagsRaisedThisAction.Contains(id)) continue;
+
+                remaining--;
+                flagDurations[id] = remaining;
+                if (remaining <= 0) expired.Add(id);
+            }
+
+            for (int i = 0; i < expired.Count; i++)
+            {
+                string id = expired[i];
+                RemoveFlag(id);
+                if (logFlow) Debug.Log($"[Timeline] Flag '{id}' expired after slot {slot + 1}.");
+                if (config != null && config.flagExpiryRules != null)
+                {
+                    for (int r = 0; r < config.flagExpiryRules.Count; r++)
+                    {
+                        FlagExpiryRule rule = config.flagExpiryRules[r];
+                        if (rule == null || rule.flagId != id || rule.flagsToRaiseOnExpire == null) continue;
+                        for (int f = 0; f < rule.flagsToRaiseOnExpire.Count; f++)
+                            RaiseFlag(rule.flagsToRaiseOnExpire[f], -1);
+                    }
+                }
+            }
+        }
+
+        private void FinishRun()
+        {
+            runTime = config.RunTotalDuration;
+            UpdateRunStage();
+            lastSuccess = IsSuccess();
             hasResult = true;
+            resultLine = BuildResultLine();
             phase = Phase.Settled;
             CurrentStage = "Settled";
+            currentNodeIndex = -1;
+            playbackPaused = true;
+            playbackRoutine = null;
 
             if (logFlow)
             {
-                List<string> sortedFlags = new List<string>(activeFlags);
+                List<string> sortedFlags = new List<string>(flagDurations.Keys);
                 sortedFlags.Sort();
-                Debug.Log($"[Timeline] Settled: {(success ? "SUCCESS" : "FAILURE")}. Active flags this run: [{string.Join(", ", sortedFlags)}]");
+                Debug.Log($"[Timeline] Settled: {(lastSuccess ? "SUCCESS" : "FAILURE")}. Result: {resultLine} Flags this run: [{string.Join(", ", sortedFlags)}]");
             }
 
-            playbackRoutine = null;
             PhaseChanged?.Invoke(phase);
-            Settled?.Invoke(success);
-            if (success)
-            {
-                onSuccess?.Invoke();
-                yield break;
-            }
-
-            onFailure?.Invoke();
-            if (logFlow) Debug.Log($"[Timeline] Failure shown; returning to editing in {FailureReturnDelaySeconds:0.##}s.");
-            yield return new WaitForSeconds(FailureReturnDelaySeconds);
-            EnterEditingState();
-            if (logFlow) Debug.Log($"[Timeline] Auto-returned to editing after failure. Arrangement kept: [{string.Join(", ", selections)}]");
+            Settled?.Invoke(lastSuccess);
             SelectionChanged?.Invoke();
-            PhaseChanged?.Invoke(phase);
+            if (lastSuccess) onSuccess?.Invoke();
+            else onFailure?.Invoke();
         }
 
-        /// <summary>Check the settlement rule: every required flag must be active in this run.</summary>
+        public void TogglePause()
+        {
+            if (!isPreviewing && phase != Phase.Playing) return;
+            playbackPaused = !playbackPaused;
+        }
+
+        public void SetPlaybackSpeed(float speed)
+        {
+            if (!isPreviewing && phase != Phase.Playing) return;
+            playbackSpeed = speed >= 1.5f ? 2f : 1f;
+        }
+
+        /// <summary>Check the settlement rule: every required flag must still exist in this run.</summary>
         public bool IsSuccess()
         {
             if (config == null || config.requiredFlags == null) return false;
@@ -405,13 +725,36 @@ namespace TimelineJam
             {
                 string flagId = config.requiredFlags[i];
                 if (string.IsNullOrEmpty(flagId)) continue;
-                if (!activeFlags.Contains(flagId)) return false;
+                if (!HasFlag(flagId)) return false;
             }
             return true;
         }
 
+        private string BuildResultLine()
+        {
+            if (IsSuccess()) return "石桥托住了最后一束月光。旅人到家了。";
+            if (!HasFlag("Well")) return "种子没喝到井水，巨人还在沉睡。";
+            if (!HasFlag("Stone") && !HasFlag("Gate")) return "巨人还在沉睡，门上的荆棘也还在。";
+            if (!HasFlag("Stone"))
+            {
+                int watered = FindSelectionIndex("well");
+                int stone = FindSelectionIndex("stone");
+                return watered < stone ? "花开晚了。门已开，石桥仍在水下。" : "旅人见到巨人时，还没浇过花。";
+            }
+            int lit = FindSelectionIndex("fire");
+            int gate = FindSelectionIndex("gate");
+            return lit < gate ? "桥已升起，火却在抵达门前熄灭了。" : "桥已升起，旅人经过门时还没取火。";
+        }
+
+        private int FindSelectionIndex(string timelineId)
+        {
+            for (int i = 0; i < selections.Count; i++)
+                if (selections[i] == timelineId) return i;
+            return -1;
+        }
+
         /// <summary>
-        /// Stop the run (or leave the settled result) and go back to editing.
+        /// Stop the run/preview and go back to editing.
         /// Keeps the player's arrangement, clears flags/items/result and hides the hero.
         /// </summary>
         public void ReturnToEditing()
@@ -427,7 +770,7 @@ namespace TimelineJam
         {
             phase = Phase.Choosing;
             CurrentStage = "Choosing";
-            // Reset driven animators (hero, items, timeline elements) before hiding them.
+            playbackPaused = false;
             if (timelinePlayer != null) timelinePlayer.StopAll(config);
             ClearRunState();
 
@@ -442,9 +785,24 @@ namespace TimelineJam
             }
         }
 
+        /// <summary>Start the level over from the cover: initial order, calm wind and normal speed.</summary>
+        public void NewGame()
+        {
+            InitializeLevelState();
+            PhaseChanged?.Invoke(phase);
+            SelectionChanged?.Invoke();
+        }
+
         private void ClearRunState()
         {
-            activeFlags.Clear();
+            flagDurations.Clear();
+            flagsRaisedThisAction.Clear();
+            runEvents.Clear();
+            if (config != null && config.nodes != null)
+            {
+                for (int i = 0; i < config.nodes.Count; i++) runEvents.Add(null);
+            }
+
             if (flagBindings != null)
             {
                 for (int i = 0; i < flagBindings.Count; i++)
@@ -458,55 +816,76 @@ namespace TimelineJam
                     }
                 }
             }
+
             lastSuccess = false;
             hasResult = false;
+            resultLine = string.Empty;
+            runTime = 0f;
+            runEnteredCount = 0;
+            runExitedCount = 0;
             if (heroObject != null) heroObject.SetActive(false);
         }
 
-        private void RaiseFlags(List<string> flagIds)
+        private void RaiseFlag(string flagId, int duration)
         {
-            if (flagIds == null) return;
-            for (int i = 0; i < flagIds.Count; i++)
+            if (string.IsNullOrEmpty(flagId)) return;
+            int stored = duration <= 0 ? -1 : duration;
+
+            if (flagDurations.TryGetValue(flagId, out int existing))
             {
-                string flagId = flagIds[i];
-                if (string.IsNullOrEmpty(flagId)) continue;
-                if (!activeFlags.Add(flagId)) continue;
-
-                FlagBinding binding = FindFlagBinding(flagId);
-                if (binding == null)
-                {
-                    Debug.LogWarning($"[Timeline] Flag '{flagId}' was raised but has no scene binding.", this);
-                }
-                else if (binding.targets != null)
-                {
-                    if (binding.revealDelay > 0f)
-                    {
-                        StartCoroutine(RevealFlagTargetsAfter(binding, binding.revealDelay));
-                        if (logFlow) Debug.Log($"[Timeline] Flag '{flagId}' raised logically; visuals reveal in {binding.revealDelay:0.##}s.");
-                    }
-                    else
-                    {
-                        ActivateFlagTargets(binding);
-                    }
-                }
-
-                if (logFlow)
-                {
-                    List<string> sortedFlags = new List<string>(activeFlags);
-                    sortedFlags.Sort();
-                    Debug.Log($"[Timeline] Flag raised: '{flagId}'. Active flags this run: [{string.Join(", ", sortedFlags)}]");
-                }
-                FlagRaised?.Invoke(flagId);
+                flagDurations[flagId] = existing < 0 || stored < 0 ? -1 : Mathf.Max(existing, stored);
+                flagsRaisedThisAction.Add(flagId);
+                return;
             }
+
+            flagDurations.Add(flagId, stored);
+            flagsRaisedThisAction.Add(flagId);
+
+            FlagBinding binding = FindFlagBinding(flagId);
+            if (binding == null)
+            {
+                // 新故事的状态主要由 UI（月花/火种/石桥/荆棘门）展示；场景绑定是可选的。
+            }
+            else if (binding.targets != null)
+            {
+                if (binding.revealDelay > 0f)
+                {
+                    StartCoroutine(RevealFlagTargetsAfter(binding, binding.revealDelay));
+                    if (logFlow) Debug.Log($"[Timeline] Flag '{flagId}' raised logically; visuals reveal in {binding.revealDelay:0.##}s.");
+                }
+                else
+                {
+                    ActivateFlagTargets(binding);
+                }
+            }
+
+            if (logFlow)
+                Debug.Log($"[Timeline] Flag raised: '{flagId}' (duration {(stored < 0 ? "permanent" : stored.ToString())}).");
+            FlagRaised?.Invoke(flagId);
+        }
+
+        private void RemoveFlag(string flagId)
+        {
+            if (string.IsNullOrEmpty(flagId)) return;
+            if (!flagDurations.Remove(flagId)) return;
+            flagsRaisedThisAction.Remove(flagId);
+            FlagBinding binding = FindFlagBinding(flagId);
+            if (binding != null && binding.targets != null)
+            {
+                for (int t = 0; t < binding.targets.Count; t++)
+                {
+                    GameObject target = binding.targets[t];
+                    if (target != null) target.SetActive(false);
+                }
+            }
+            FlagRemoved?.Invoke(flagId);
         }
 
         private IEnumerator RevealFlagTargetsAfter(FlagBinding binding, float delay)
         {
             yield return new WaitForSeconds(delay);
-            if (binding != null && !string.IsNullOrEmpty(binding.flagId) && activeFlags.Contains(binding.flagId))
-            {
+            if (binding != null && !string.IsNullOrEmpty(binding.flagId) && HasFlag(binding.flagId))
                 ActivateFlagTargets(binding);
-            }
         }
 
         private void ActivateFlagTargets(FlagBinding binding)
@@ -519,6 +898,26 @@ namespace TimelineJam
             }
         }
 
+        public bool HasFlag(string flagId)
+        {
+            return !string.IsNullOrEmpty(flagId) && flagDurations.ContainsKey(flagId);
+        }
+
+        /// <summary>Returns -1 for permanent, 0 when absent, otherwise remaining future actions.</summary>
+        public int GetFlagRemaining(string flagId)
+        {
+            if (string.IsNullOrEmpty(flagId)) return 0;
+            int remaining;
+            if (!flagDurations.TryGetValue(flagId, out remaining)) return 0;
+            return remaining < 0 ? -1 : remaining;
+        }
+
+        public RunEvent GetRunEvent(int slot)
+        {
+            if (slot < 0 || slot >= runEvents.Count) return null;
+            return runEvents[slot];
+        }
+
         // ---------------------------------------------------------------------
         // Helpers / debug
         // ---------------------------------------------------------------------
@@ -529,33 +928,34 @@ namespace TimelineJam
             return selections[slotIndex] ?? string.Empty;
         }
 
-        /// <summary>Debug helper: set the arrangement to the configured correct order.</summary>
+        /// <summary>Debug helper: set the arrangement to a known winning order for the current wind.</summary>
         public void DebugFillCorrectSelections()
         {
             if (phase != Phase.Choosing || config == null || config.nodes == null) return;
             StopAllActivity();
-            FillCorrectArrangement();
+            FillDebugArrangement();
             CurrentStage = "Choosing";
             if (selectedSlot >= 0 && selectedSlot < selections.Count)
             {
                 currentNodeIndex = selectedSlot;
                 ShowSelectedSlotFrame();
             }
-            Debug.Log("[Timeline] Debug auto-fill: arrangement set to the correct order.");
+            Debug.Log("[Timeline] Debug auto-fill: arrangement set to a known solution.");
             SelectionChanged?.Invoke();
         }
 
-        private void FillCorrectArrangement()
+        private void FillDebugArrangement()
         {
-            if (config == null || config.nodes == null) return;
-            for (int i = 0; i < config.nodes.Count; i++)
+            if (config == null || config.nodes == null || config.nodes.Count != 5) return;
+            string[] solution = wind == 1
+                ? new[] { "seed", "well", "fire", "gate", "stone" }
+                : new[] { "seed", "well", "fire", "stone", "gate" };
+            for (int i = 0; i < solution.Length; i++)
             {
-                NodeConfig node = config.nodes[i];
-                string id = node != null && node.correctTimelineId != null ? node.correctTimelineId : string.Empty;
-                if (i < selections.Count) selections[i] = id;
-                else selections.Add(id);
+                if (FindTimeline(solution[i]) == null) return;
             }
-            while (selections.Count > config.nodes.Count) selections.RemoveAt(selections.Count - 1);
+            selections.Clear();
+            selections.AddRange(solution);
         }
 
         private bool ArrangementIsValid()
@@ -570,10 +970,11 @@ namespace TimelineJam
 
         private void ShowSelectedSlotFrame()
         {
-            if (config == null || config.nodes == null || selectedSlot < 0 || selectedSlot >= selections.Count || timelinePlayer == null) return;
+            if (config == null || config.nodes == null || selectedSlot < 0 || selectedSlot >= selections.Count) return;
+            if (timelinePlayer == null) return;
             TimelineConfig timeline = FindTimeline(selections[selectedSlot]);
-            if (timeline == null) return;
-            // Freeze/reset every animated timeline element, not just the one selected now.
+            if (timeline == null || timeline.tracks == null || timeline.tracks.Count == 0) return;
+
             timelinePlayer.StopAll(config);
             float totalDuration = config.TotalDuration;
             float prefix = 0f;
@@ -623,7 +1024,6 @@ namespace TimelineJam
             if (config.openingDuration < 0f) Debug.LogWarning($"[Timeline] Level '{config.levelId}' openingDuration is negative.", this);
             if (config.endingDuration < 0f) Debug.LogWarning($"[Timeline] Level '{config.levelId}' endingDuration is negative.", this);
 
-            // Scene flag bindings
             HashSet<string> boundFlagIds = new HashSet<string>();
             if (flagBindings != null)
             {
@@ -640,7 +1040,6 @@ namespace TimelineJam
                 }
             }
 
-            // Timelines
             HashSet<string> timelineIds = new HashSet<string>();
             if (config.timelines != null)
             {
@@ -655,7 +1054,6 @@ namespace TimelineJam
                 }
             }
 
-            // Declared flags
             HashSet<string> declaredFlags = new HashSet<string>();
             if (config.flagIds == null || config.flagIds.Count == 0)
                 Debug.LogWarning($"[Timeline] Level '{config.levelId}' has no flagIds declared.", this);
@@ -673,7 +1071,6 @@ namespace TimelineJam
 
             int nodeCount = config.nodes != null ? config.nodes.Count : 0;
 
-            // Initial arrangement
             if (config.initialOrder == null || config.initialOrder.Count != nodeCount)
                 Debug.LogWarning($"[Timeline] Level '{config.levelId}' initialOrder count must match nodes count.", this);
             if (config.initialOrder != null)
@@ -691,8 +1088,6 @@ namespace TimelineJam
                     Debug.LogWarning($"[Timeline] initialOrder should contain each timeline exactly once.", this);
             }
 
-            // Nodes
-            HashSet<string> correctSeen = new HashSet<string>();
             if (config.nodes != null)
             {
                 for (int i = 0; i < config.nodes.Count; i++)
@@ -701,29 +1096,9 @@ namespace TimelineJam
                     if (node == null) continue;
                     if (node.duration <= 0f)
                         Debug.LogWarning($"[Timeline] Slot {i + 1} duration must be positive.", this);
-                    if (string.IsNullOrEmpty(node.correctTimelineId) || !timelineIds.Contains(node.correctTimelineId))
-                        Debug.LogWarning($"[Timeline] Slot {i + 1} correct timeline '{node.correctTimelineId}' does not exist.", this);
-                    else if (!correctSeen.Add(node.correctTimelineId))
-                        Debug.LogWarning($"[Timeline] Correct timeline '{node.correctTimelineId}' is used by more than one slot.", this);
-
-                    if (node.flagsToRaise != null)
-                    {
-                        for (int f = 0; f < node.flagsToRaise.Count; f++)
-                        {
-                            string flagId = node.flagsToRaise[f];
-                            if (string.IsNullOrEmpty(flagId)) continue;
-                            if (declaredFlags.Count > 0 && !declaredFlags.Contains(flagId))
-                                Debug.LogWarning($"[Timeline] Slot {i + 1} raises undeclared flag '{flagId}'.", this);
-                            if (FindFlagBinding(flagId) == null)
-                                Debug.LogWarning($"[Timeline] Slot {i + 1} raises flag '{flagId}' but there is no scene FlagBinding for it.", this);
-                        }
-                    }
                 }
-                if (nodeCount > 0 && correctSeen.Count != nodeCount)
-                    Debug.LogWarning("[Timeline] Nodes should each have a unique correctTimelineId.", this);
             }
 
-            // Settlement
             if (config.requiredFlags == null || config.requiredFlags.Count == 0)
                 Debug.LogWarning($"[Timeline] Level '{config.levelId}' has no required flags.", this);
             else
@@ -734,8 +1109,26 @@ namespace TimelineJam
                     if (string.IsNullOrEmpty(flagId)) continue;
                     if (declaredFlags.Count > 0 && !declaredFlags.Contains(flagId))
                         Debug.LogWarning($"[Timeline] Required flag '{flagId}' is not declared in flagIds.", this);
-                    if (FindFlagBinding(flagId) == null)
-                        Debug.LogWarning($"[Timeline] Required flag '{flagId}' has no scene FlagBinding.", this);
+                }
+            }
+
+            if (config.flagExpiryRules != null)
+            {
+                for (int i = 0; i < config.flagExpiryRules.Count; i++)
+                {
+                    FlagExpiryRule rule = config.flagExpiryRules[i];
+                    if (rule == null) continue;
+                    if (declaredFlags.Count > 0 && !declaredFlags.Contains(rule.flagId))
+                        Debug.LogWarning($"[Timeline] Expiry rule references undeclared flag '{rule.flagId}'.", this);
+                    if (rule.flagsToRaiseOnExpire != null)
+                    {
+                        for (int f = 0; f < rule.flagsToRaiseOnExpire.Count; f++)
+                        {
+                            string id = rule.flagsToRaiseOnExpire[f];
+                            if (declaredFlags.Count > 0 && !declaredFlags.Contains(id))
+                                Debug.LogWarning($"[Timeline] Expiry rule raises undeclared flag '{id}'.", this);
+                        }
+                    }
                 }
             }
         }

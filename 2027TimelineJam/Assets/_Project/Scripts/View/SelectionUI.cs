@@ -1,18 +1,27 @@
+using System;
 using System.Collections.Generic;
-using System.Linq;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using TMPro;
 using UnityEngine.UI;
 
 namespace TimelineJam
 {
     /// <summary>
     /// 场景/预制体里已经搭好的时间线 UI 控制器。
-    /// 所有界面元素、字体、Prefab 都在资产中；这里只做序列化引用绑定、文本刷新和输入转发。
+    /// 所有界面元素、字体、Prefab 和场景图都在资产中；这里只做序列化引用绑定、文本刷新和输入转发。
     /// </summary>
     public class SelectionUI : MonoBehaviour
     {
+        [Serializable]
+        public class TimelineSpriteSet
+        {
+            public string timelineId;
+            public Sprite icon;
+            public List<Sprite> stages = new List<Sprite>();
+            public List<Sprite> windyStages = new List<Sprite>();
+        }
+
         [Header("控制器")]
         [SerializeField] private LevelController m_controller;
 
@@ -30,13 +39,24 @@ namespace TimelineJam
         [SerializeField] private Button m_transportButton;
         [SerializeField] private TMP_Text m_transportLabel;
 
+        [Header("风力 / 播放")]
+        [SerializeField] private Button m_windButton;
+        [SerializeField] private TMP_Text m_windLabel;
+        [SerializeField] private Button m_speedButton;
+        [SerializeField] private TMP_Text m_speedLabel;
+        [SerializeField] private Button m_pauseButton;
+        [SerializeField] private TMP_Text m_pauseLabel;
+        [SerializeField] private GameObject m_playbackGroup;
+        [SerializeField] private ProgressBarView m_progressBar;
+        [SerializeField] private TMP_Text m_timeLabel;
+
         [Header("工具栏与配置显示")]
         [SerializeField] private GameObject m_lookGroup;
         [SerializeField] private GameObject m_transportGroup;
         [SerializeField] private TMP_Text m_modeBadge;
         [SerializeField] private TMP_Text m_readout;
         [SerializeField] private TMP_Text m_hint;
-        [SerializeField] private TMP_Text m_ageNote;
+        [SerializeField] private TMP_Text m_intentText;
         [SerializeField] private TMP_Text m_budText;
         [SerializeField] private TMP_Text m_emberText;
 
@@ -54,7 +74,50 @@ namespace TimelineJam
         [SerializeField] private Image m_ghostIcon;
         [SerializeField] private TMP_Text m_ghostLabel;
 
-        private static readonly string[] FallbackAgeLabels = { "6 岁", "16 岁", "46 岁", "56 岁", "66 岁" };
+        [Header("场景图（由 HTML canvas 导出的 Sprite）")]
+        [SerializeField] private Image m_stageImage;
+        [SerializeField] private List<TimelineSpriteSet> m_timelineSprites = new List<TimelineSpriteSet>();
+        [SerializeField] private Sprite m_openingSprite;
+        [SerializeField] private Sprite m_endingWinSprite;
+        [SerializeField] private Sprite m_endingFailSprite;
+
+        private static readonly string[] FallbackAgeLabels = { "第 1 格", "第 2 格", "第 3 格", "第 4 格", "第 5 格" };
+
+        private static readonly string[] FlowerInspectLines =
+        {
+            "花开满藤架，叶心托着一粒种子。",
+            "花瓣纷纷飘落。种子还在等一滴井水。",
+            "藤叶开始泛黄，种子仍没发芽。",
+            "落叶铺满石阶。现在摘种，还来得及开花吗？",
+            "藤上只剩一粒种子，月亮就要落下了。"
+        };
+
+        private static readonly string[] WellInspectLines =
+        {
+            "井边落着一粒种子。",
+            "井水漫过石沿，浇湿了种子。",
+            "这一格，花苞还紧紧合着。",
+            "等过一整格，月花终于开了。",
+            "水流渐细，井边已开满月花。"
+        };
+
+        private static readonly string[] GiantInspectLines =
+        {
+            "巨人睡得正沉。他梦见一粒种子。",
+            "一滴井水落进了巨人的梦里。",
+            "梦里还是花苞，巨人闻不到花香。",
+            "巨人梦见一朵盛开的月花，轻轻嗅了嗅。",
+            "梦里，石桥随着花香浮出了水面。"
+        };
+
+        private static readonly string[] GateInspectLines =
+        {
+            "青藤缠住门脚，尖刺挡住了去路。",
+            "藤蔓攀上门环，叶缘渐渐发黄。",
+            "荆棘越缠越密，干叶落了一地。",
+            "尖刺爬上门楣，枯藤一碰火星就会燃起。",
+            "荆棘裹住了整扇门。火种能撑到这里吗？"
+        };
 
         private static readonly Color Back = Hex("#fcf8ed");
         private static readonly Color Ink = Hex("#203f45");
@@ -67,12 +130,11 @@ namespace TimelineJam
 
         private static readonly Color[] IconPalette =
         {
-            Hex("#b5794f"),
-            Hex("#5f9b7c"),
-            Hex("#7e8fb0"),
-            Hex("#9d6a63"),
-            Hex("#6d8790"),
-            Hex("#b08a55")
+            Hex("#7fb58f"),
+            Hex("#85c6d9"),
+            Hex("#9aabb0"),
+            Hex("#ef9449"),
+            Hex("#b4a15f")
         };
 
         private Canvas m_canvas;
@@ -116,6 +178,10 @@ namespace TimelineJam
             if (m_startButton != null) m_startButton.onClick.AddListener(ShowGame);
             if (m_coverGuideButton != null) m_coverGuideButton.onClick.AddListener(OpenRules);
             if (m_rulesOkButton != null) m_rulesOkButton.onClick.AddListener(CloseRules);
+            if (m_windButton != null) m_windButton.onClick.AddListener(OnWindClicked);
+            if (m_speedButton != null) m_speedButton.onClick.AddListener(OnSpeedClicked);
+            if (m_pauseButton != null) m_pauseButton.onClick.AddListener(OnPauseClicked);
+            if (m_progressBar != null) m_progressBar.ValueChanged += OnProgressChanged;
         }
 
         private void Update()
@@ -128,7 +194,8 @@ namespace TimelineJam
                 && m_controller.CurrentPhase == LevelController.Phase.Choosing && m_controller.SelectedSlot < 0)
             {
                 m_autoSelectedInitialSlot = true;
-                m_controller.SelectSlot(0);
+                // HTML 新游戏默认选中第 3 格（巨人）。
+                m_controller.SelectSlot(Mathf.Clamp(2, 0, config.nodes.Count - 1));
             }
 
             RefreshView(config);
@@ -153,6 +220,7 @@ namespace TimelineJam
                 string id = m_controller.GetSelection(i);
                 string label = TimelineLabel(config, id);
                 Color iconColor = TimelineColor(config, id);
+                TimelineSpriteSet spriteSet = FindSpriteSet(id);
                 Color bg = Back;
                 Color fg = Ink;
                 Color border = Line;
@@ -172,23 +240,45 @@ namespace TimelineJam
                     width = 2.4f;
                 }
                 if (m_draggingSlot == i) bg = new Color(bg.r, bg.g, bg.b, 0.55f);
-                m_cards[i].SetStyle(label, bg, fg, border, width, iconColor);
+                m_cards[i].SetStyle(label, bg, fg, border, width, iconColor, spriteSet != null ? spriteSet.icon : null);
             }
 
             for (int i = 0; i < m_ageTexts.Count; i++)
-            {
                 m_ageTexts[i].color = activeSlot == i ? Leaf : Gold;
-            }
 
             if (m_runLabel != null)
                 m_runLabel.text = underway ? "停止运行" : ended ? "再运行一次" : "运行时间轴";
 
             if (m_lookGroup != null) m_lookGroup.SetActive(editing);
-            if (m_ageNote != null) m_ageNote.gameObject.SetActive(editing);
             if (m_transportGroup != null) m_transportGroup.SetActive(!editing);
             if (m_transportLabel != null && !editing)
+                m_transportLabel.text = previewing ? "停止预览" : "返回排列";
+
+            if (m_speedButton != null && m_speedLabel != null)
             {
-                m_transportLabel.text = previewing ? "停止预览" : underway ? "返回排列" : ended ? (m_controller.LastSuccess ? "再试一次" : "重新排列") : "返回排列";
+                m_speedButton.gameObject.SetActive(!ended);
+                m_speedLabel.text = Mathf.RoundToInt(m_controller.PlaybackSpeed) + "x";
+            }
+            if (m_pauseButton != null && m_pauseLabel != null)
+            {
+                m_pauseButton.gameObject.SetActive(!ended);
+                m_pauseLabel.text = m_controller.IsPlaybackPaused ? "继续" : "暂停";
+            }
+            if (m_playbackGroup != null) m_playbackGroup.SetActive(underway || ended);
+            if (m_progressBar != null)
+            {
+                float total = m_controller.RunTotalDuration;
+                float progress = total > 0f ? Mathf.Clamp01(m_controller.RunTime / total) : 0f;
+                m_progressBar.SetValueWithoutNotify(progress);
+            }
+            if (m_timeLabel != null) m_timeLabel.text = m_controller.RunTime.ToString("0.0") + " 秒";
+
+            bool canToggleWind = !underway && !previewing;
+            if (m_windButton != null) m_windButton.interactable = canToggleWind;
+            if (m_windLabel != null)
+            {
+                m_windLabel.text = m_controller.CurrentWind == 1 ? "风力：风夜 · 火燃一格" : "风力：静夜 · 火燃两格";
+                m_windLabel.alpha = canToggleWind ? 1f : 0.55f;
             }
 
             bool canPreview = choosing && m_controller.SelectedSlot >= 0;
@@ -208,7 +298,8 @@ namespace TimelineJam
             if (m_modeBadge != null) m_modeBadge.text = BuildModeText(config, activeSlot, underway, ended);
             if (m_readout != null) m_readout.text = BuildReadoutText(config, previewing, underway, ended);
             if (m_hint != null) m_hint.text = BuildHintText(config, previewing, underway, ended);
-            UpdateAltTexts(config);
+            UpdateAltTexts(config, choosing, previewing, underway, ended);
+            UpdateStageImage(config, choosing, previewing, underway, ended);
         }
 
         private string BuildModeText(LevelConfig config, int activeSlot, bool underway, bool ended)
@@ -217,21 +308,25 @@ namespace TimelineJam
             if (count == 0) return "观察";
             if (underway)
             {
-                if (m_controller.CurrentStage == "Opening") return AgeLabel(config, 0) + " · 约定";
-                if (m_controller.CurrentStage == "Ending") return AgeLabel(config, count - 1) + " · 相册";
+                if (m_controller.CurrentStage == "Opening") return "月升 · 出发";
+                if (m_controller.CurrentStage == "Ending")
+                {
+                    float endingElapsed = m_controller.RunTime - m_controller.EndingStartTime;
+                    if (endingElapsed < 0.87f) return "月落 · 归途";
+                    return m_controller.IsSuccess() ? "渡过山谷" : "未能渡过";
+                }
                 int i = m_controller.CurrentNodeIndex;
                 if (i >= 0 && i < count)
-                    return AgeLabel(config, i) + " · " + TimelineLabel(config, m_controller.GetSelection(i));
-                return AgeLabel(config, 0) + " · 约定";
+                    return "第 " + (i + 1) + " 格 · " + TimelineLabel(config, m_controller.GetSelection(i));
+                return "月升 · 出发";
             }
-            if (ended)
-                return AgeLabel(config, count - 1) + " · " + (m_controller.LastSuccess ? "两张合影" : "相册缺页");
+            if (ended) return m_controller.LastSuccess ? "渡过山谷" : "未能渡过";
 
             int slot = m_controller.IsPreviewing ? m_controller.CurrentNodeIndex : m_controller.SelectedSlot;
             if (slot < 0) slot = 0;
             slot = Mathf.Clamp(slot, 0, count - 1);
-            string selectedTitle = TimelineLabel(config, m_controller.GetSelection(Mathf.Clamp(m_controller.SelectedSlot, 0, count - 1)));
-            return "观察 · " + selectedTitle + " · " + AgeLabel(config, slot);
+            int focus = Mathf.Clamp(m_controller.SelectedSlot, 0, count - 1);
+            return "观察 · " + TimelineLabel(config, m_controller.GetSelection(focus)) + " · 第 " + (slot + 1) + " 格";
         }
 
         private string BuildReadoutText(LevelConfig config, bool previewing, bool underway, bool ended)
@@ -240,100 +335,170 @@ namespace TimelineJam
             if (count == 0) return string.Empty;
             if (underway)
             {
-                if (m_controller.CurrentStage == "Opening") return "“月桂开花那晚，我们再拍一张，好吗？”";
-                if (m_controller.CurrentStage == "Ending") return "“这么多年了，你怎么一点也没长高呀？”";
+                if (m_controller.CurrentStage == "Opening") return "月落前，唤醒守桥人，点燃门上的荆棘。";
+                if (m_controller.CurrentStage == "Ending")
+                {
+                    float endingElapsed = m_controller.RunTime - m_controller.EndingStartTime;
+                    return endingElapsed < 0.76f ? "月亮沉入山谷。" : m_controller.ResultLine;
+                }
                 int i = Mathf.Clamp(m_controller.CurrentNodeIndex, 0, count - 1);
-                return SceneLine(TimelineLabel(config, m_controller.GetSelection(i)), i);
+                LevelController.RunEvent runEvent = m_controller.GetRunEvent(i);
+                if (runEvent == null) return string.Empty;
+                float u = m_controller.CurrentNodeProgress;
+                if (u > 0.6f && !string.IsNullOrEmpty(runEvent.lateHint)) return runEvent.lateHint;
+                if (u < 0.32f) return ArrivalLine(runEvent.timelineId);
+                return runEvent.phrase;
             }
-            if (ended) return m_controller.LastSuccess ? "“这么多年了，你怎么一点也没长高呀？”" : "相册还缺一页。";
+            if (ended) return m_controller.ResultLine;
+
             int slot = previewing ? m_controller.CurrentNodeIndex : m_controller.SelectedSlot;
             if (slot < 0) slot = 0;
             slot = Mathf.Clamp(slot, 0, count - 1);
-            string selectedTitle = TimelineLabel(config, m_controller.GetSelection(Mathf.Clamp(m_controller.SelectedSlot, 0, count - 1)));
-            return SceneLine(selectedTitle, slot);
+            int focus = Mathf.Clamp(m_controller.SelectedSlot, 0, count - 1);
+            string title = TimelineLabel(config, m_controller.GetSelection(focus));
+            return InspectLine(title, slot);
         }
 
         private string BuildHintText(LevelConfig config, bool previewing, bool underway, bool ended)
         {
-            int count = config.nodes != null ? config.nodes.Count : 0;
-            if (underway) return "正在运行时间轴";
-            if (previewing)
+            if (underway) return "拖动进度条回看旅程";
+            if (previewing) return "单独观察 · 旅人不在场";
+            if (ended)
             {
-                string title = TimelineLabel(config, m_controller.GetSelection(Mathf.Clamp(m_controller.SelectedSlot, 0, Mathf.Max(0, count - 1))));
-                return "只看「" + title + "」· 月灵不在场";
+                if (!m_controller.LastSuccess) return "拖动换位 · 再走一次";
+                return m_controller.CurrentWind == 2 ? "试试风夜，火只能再燃一格" : "风夜归途 · 已通关";
             }
-            if (ended) return m_controller.LastSuccess ? "约定达成 · 还有另一年能赴约" : "试试把两张卡片换个位置";
-            return "预览时月灵不会出现";
+            return "拖动看变化 · 松手换位";
         }
 
-        private void UpdateAltTexts(LevelConfig config)
+        private void UpdateAltTexts(LevelConfig config, bool choosing, bool previewing, bool underway, bool ended)
         {
-            bool planted = HasRaisedFlagForTitle(config, "种月桂");
-            bool film = HasRaisedFlagForTitle(config, "取底片");
-            if (m_budText != null)
-                m_budText.text = "<color=#116459><b>月桂</b></color>  " + (planted ? "已种下（6 岁）" : "未种下");
-            if (m_emberText != null)
-                m_emberText.text = "<color=#864f20><b>底片</b></color>  " + (film ? "已取出（46 岁）" : "未取出");
-        }
+            if (m_budText == null || m_emberText == null) return;
 
-        private bool HasRaisedFlagForTitle(LevelConfig config, string title)
-        {
-            if (config == null || config.timelines == null || config.nodes == null) return false;
-            for (int t = 0; t < config.timelines.Count; t++)
+            if (choosing || previewing)
             {
-                TimelineConfig timeline = config.timelines[t];
-                if (timeline == null) continue;
-                string name = string.IsNullOrEmpty(timeline.displayName) ? timeline.id : timeline.displayName;
-                if (name != title) continue;
-                for (int n = 0; n < config.nodes.Count; n++)
+                string fireHint = m_controller.CurrentWind == 1 ? "取火后能走一格" : "取火后能走两格";
+                m_budText.text = "<color=#116459><b>月花</b></color>  浇水后再过一格开放";
+                m_emberText.text = "<color=#864f20><b>火种</b></color>  " + fireHint;
+                return;
+            }
+
+            if (ended || m_controller.CurrentStage == "Ending")
+            {
+                m_budText.text = "<color=#116459><b>石桥</b></color>  " + (m_controller.HasFlag("Stone") ? "巨人已醒" : "巨人沉睡");
+                m_emberText.text = "<color=#864f20><b>荆棘门</b></color>  " + (m_controller.HasFlag("Gate") ? "门已打开" : "门仍紧闭");
+                return;
+            }
+
+            if (m_controller.CurrentStage == "Opening")
+            {
+                m_budText.text = "<color=#116459><b>月花</b></color>  尚未取得";
+                m_emberText.text = "<color=#864f20><b>火种</b></color>  尚未取得";
+                return;
+            }
+
+            string flower;
+            if (m_controller.HasFlag("Stone")) flower = "已赠给巨人";
+            else if (!m_controller.HasFlag("Seed")) flower = "尚未取得";
+            else if (m_controller.HasFlag("Bloom")) flower = "盛开";
+            else if (m_controller.HasFlag("Bud"))
+            {
+                LevelController.RunEvent ev = m_controller.GetRunEvent(m_controller.CurrentNodeIndex);
+                flower = ev != null && ev.opens && m_controller.CurrentNodeProgress > 0.6f ? "正在绽开" : "含苞";
+            }
+            else if (m_controller.HasFlag("Well")) flower = "含苞";
+            else flower = "种子";
+
+            string fire;
+            if (m_controller.HasFlag("Gate"))
+            {
+                fire = "已烧开门";
+            }
+            else
+            {
+                int remaining = m_controller.GetFlagRemaining("Fire");
+                int node = m_controller.CurrentNodeIndex;
+                string currentId = node >= 0 && config.nodes != null && node < config.nodes.Count
+                    ? m_controller.GetSelection(node)
+                    : string.Empty;
+                if (remaining > 0)
                 {
-                    NodeConfig node = config.nodes[n];
-                    if (node == null || node.correctTimelineId != timeline.id || node.flagsToRaise == null) continue;
-                    for (int f = 0; f < node.flagsToRaise.Count; f++)
-                    {
-                        if (m_controller.ActiveFlags.Contains(node.flagsToRaise[f])) return true;
-                    }
+                    if (currentId == "fire") fire = "还能走 " + (m_controller.CurrentWind == 1 ? "一" : "两") + " 格";
+                    else if (remaining == 1) fire = "最后一格";
+                    else fire = "剩 " + remaining + " 格";
+                }
+                else
+                {
+                    fire = m_controller.HasFlag("FireTaken") ? "熄灭" : "尚未取得";
                 }
             }
-            return false;
+
+            m_budText.text = "<color=#116459><b>月花</b></color>  " + flower;
+            m_emberText.text = "<color=#864f20><b>火种</b></color>  " + fire;
         }
 
-        private string SceneLine(string title, int slot)
+        private void UpdateStageImage(LevelConfig config, bool choosing, bool previewing, bool underway, bool ended)
         {
-            string[] lines;
-            switch (title)
+            if (m_stageImage == null) return;
+
+            if (ended)
             {
-                case "取旧照":
-                    lines = new[] { "她踮着脚，想和月灵一样高。", "门框上已经多了一道刻痕。", "她把头发盘了起来。", "发间有了几缕白。", "红发带还在，辫子早已拆了。" };
-                    break;
-                case "种月桂":
-                    lines = new[] { "她为树苗留了院子里最亮的位置。", "十年过去，石阶上开始长草。", "远处的山脚盖起了新房。", "旧屋的檐角已经爬满青藤。", "一甲子过去，还是这个院子。" };
-                    break;
-                case "取底片":
-                    lines = new[] { "月光底片一经取出，只能保存十年。", "下一次相见，要等三十年。", "她已经有了第一缕白发。", "她想起当年那架相机。", "红发带旁，头发全白了。" };
-                    break;
-                case "拍合影":
-                    lines = new[] { "她的头才刚刚碰到第一道刻痕。", "她比六岁那年高出许多。", "她还记得当年站在谁的右边。", "她把红发带重新系好。", "她又站回六岁时的地方。" };
-                    break;
-                case "装相框":
-                    lines = new[] { "门框上记着她六岁时的身高。", "木匠要照着旧相片的尺寸做相框。", "人长高了，相框还照着旧相片的大小。", "檐下的青藤长过了门楣。", "双联相框，一边放童年，一边放花开。" };
-                    break;
-                default:
-                    return title;
+                SetStageSprite(m_controller.LastSuccess ? m_endingWinSprite : m_endingFailSprite);
+                return;
             }
-            if (slot < 0) slot = 0;
-            if (slot >= lines.Length) slot = lines.Length - 1;
-            return lines[slot];
+            if (underway)
+            {
+                if (m_controller.CurrentStage == "Opening")
+                {
+                    SetStageSprite(m_openingSprite);
+                    return;
+                }
+                if (m_controller.CurrentStage == "Ending")
+                {
+                    SetStageSprite(m_controller.IsSuccess() ? m_endingWinSprite : m_endingFailSprite);
+                    return;
+                }
+                int i = m_controller.CurrentNodeIndex;
+                if (i < 0 || i >= config.nodes.Count) return;
+                string id = m_controller.GetSelection(i);
+                SetStageSprite(GetStageSprite(id, i, m_controller.CurrentWind));
+                return;
+            }
+            if (choosing)
+            {
+                int slot = previewing ? m_controller.CurrentNodeIndex : m_controller.SelectedSlot;
+                int count = config.nodes != null ? config.nodes.Count : 0;
+                if (slot < 0 || slot >= count) return;
+                int focus = Mathf.Clamp(m_controller.SelectedSlot, 0, count - 1);
+                string id = m_controller.GetSelection(focus);
+                SetStageSprite(GetStageSprite(id, slot, m_controller.CurrentWind));
+            }
         }
 
-        private string AgeLabel(LevelConfig config, int index)
+        private void SetStageSprite(Sprite sprite)
         {
-            if (config != null && config.nodes != null && index >= 0 && index < config.nodes.Count)
+            if (m_stageImage != null && sprite != null) m_stageImage.sprite = sprite;
+        }
+
+        private Sprite GetStageSprite(string timelineId, int stageIndex, int wind)
+        {
+            TimelineSpriteSet set = FindSpriteSet(timelineId);
+            if (set == null) return null;
+            List<Sprite> list = set.stages;
+            if (wind == 1 && set.windyStages != null && set.windyStages.Count == 5) list = set.windyStages;
+            if (list == null || list.Count == 0) return null;
+            return list[Mathf.Clamp(stageIndex, 0, list.Count - 1)];
+        }
+
+        private TimelineSpriteSet FindSpriteSet(string timelineId)
+        {
+            if (m_timelineSprites == null || string.IsNullOrEmpty(timelineId)) return null;
+            for (int i = 0; i < m_timelineSprites.Count; i++)
             {
-                NodeConfig node = config.nodes[index];
-                if (node != null && !string.IsNullOrEmpty(node.nodeId)) return node.nodeId;
+                TimelineSpriteSet set = m_timelineSprites[i];
+                if (set != null && set.timelineId == timelineId) return set;
             }
-            return FallbackAgeLabels[Mathf.Clamp(index, 0, FallbackAgeLabels.Length - 1)];
+            return null;
         }
 
         // -----------------------------------------------------------------
@@ -360,7 +525,17 @@ namespace TimelineJam
         {
             if (slotIndex != m_draggingSlot) return;
             UpdateGhostPosition(eventData.position);
-            m_hoverSlot = SlotAtScreen(eventData.position);
+            int hover = SlotAtScreen(eventData.position);
+            if (hover != m_hoverSlot)
+            {
+                m_hoverSlot = hover;
+                // HTML 拖动时会实时看指针所在格对应的「同一地点、不同时刻」。
+                if (hover >= 0 && hover != m_draggingSlot && m_controller != null
+                    && m_controller.CurrentPhase == LevelController.Phase.Choosing)
+                {
+                    m_controller.SelectSlot(hover);
+                }
+            }
         }
 
         public void HandleDragEnd(int slotIndex, PointerEventData eventData)
@@ -370,8 +545,12 @@ namespace TimelineJam
             HideGhost();
             m_draggingSlot = -1;
             m_hoverSlot = -1;
-            if (target >= 0 && target != slotIndex && m_controller != null && m_controller.CurrentPhase == LevelController.Phase.Choosing)
+            if (m_controller == null || m_controller.CurrentPhase != LevelController.Phase.Choosing) return;
+
+            if (target >= 0 && target != slotIndex)
                 m_controller.SwapSlots(slotIndex, target);
+            else
+                m_controller.SelectSlot(slotIndex);
         }
 
         private int SlotAtScreen(Vector2 screenPosition)
@@ -393,8 +572,14 @@ namespace TimelineJam
             LevelConfig config = m_controller.Config;
             string id = m_controller.GetSelection(slotIndex);
             Color color = TimelineColor(config, id);
+            TimelineSpriteSet spriteSet = FindSpriteSet(id);
             if (m_ghostImage != null) m_ghostImage.color = Blend(Back, Leaf, 0.1f);
-            if (m_ghostIcon != null) m_ghostIcon.color = color;
+            if (m_ghostIcon != null)
+            {
+                m_ghostIcon.sprite = spriteSet != null ? spriteSet.icon : null;
+                m_ghostIcon.color = spriteSet != null && spriteSet.icon != null ? Color.white : color;
+                m_ghostIcon.preserveAspect = true;
+            }
             if (m_ghostLabel != null) m_ghostLabel.text = TimelineLabel(config, id);
             if (m_ghostRect != null && slotIndex >= 0 && slotIndex < m_cards.Count && m_cards[slotIndex] != null)
             {
@@ -445,8 +630,33 @@ namespace TimelineJam
             if (m_controller != null) m_controller.Preview(false);
         }
 
+        private void OnWindClicked()
+        {
+            if (m_controller == null) return;
+            m_controller.SetWind(m_controller.CurrentWind == 2 ? 1 : 2);
+        }
+
+        private void OnSpeedClicked()
+        {
+            if (m_controller == null) return;
+            m_controller.SetPlaybackSpeed(m_controller.PlaybackSpeed >= 1.5f ? 1f : 2f);
+        }
+
+        private void OnPauseClicked()
+        {
+            if (m_controller != null) m_controller.TogglePause();
+        }
+
+        private void OnProgressChanged(float normalized)
+        {
+            if (m_controller == null || m_controller.IsPreviewing) return;
+            m_controller.SeekRunTime(normalized * m_controller.RunTotalDuration);
+        }
+
         private void ShowGame()
         {
+            if (m_controller != null) m_controller.NewGame();
+            m_autoSelectedInitialSlot = false;
             if (m_coverRoot != null) m_coverRoot.SetActive(false);
         }
 
@@ -483,8 +693,51 @@ namespace TimelineJam
         }
 
         // -----------------------------------------------------------------
-        // 数据查找
+        // 数据查找 / 文本
         // -----------------------------------------------------------------
+
+        private string ArrivalLine(string timelineId)
+        {
+            switch (timelineId)
+            {
+                case "seed": return "林间的叶片托着一粒种子。";
+                case "well": return "井口悬着一滴水。";
+                case "stone": return "旅人向巨人摊开手掌。";
+                case "fire": return "旅人伸手取火。";
+                case "gate": return "干枯的荆棘缠住了门。";
+                default: return string.Empty;
+            }
+        }
+
+        private string InspectLine(string title, int slot)
+        {
+            string[] lines;
+            switch (title)
+            {
+                case "花园": lines = FlowerInspectLines; break;
+                case "古井": lines = WellInspectLines; break;
+                case "巨人": lines = GiantInspectLines; break;
+                case "祭坛": lines = FireInspectLines(); break;
+                case "荆棘门": lines = GateInspectLines; break;
+                default: return title;
+            }
+            if (slot < 0) slot = 0;
+            if (slot >= lines.Length) slot = lines.Length - 1;
+            return lines[slot];
+        }
+
+        private string[] FireInspectLines()
+        {
+            bool windy = m_controller != null && m_controller.CurrentWind == 1;
+            return new[]
+            {
+                "石碗里，火种烧得正旺。",
+                "一簇火苗离开石碗，随风飘远。",
+                windy ? "风急，飘出一格的火苗已快熄灭。" : "飘出一格，火苗还亮着。",
+                windy ? "飘出两格，只剩一缕烟。" : "飘出两格，火苗只剩最后一点。",
+                windy ? "烟散了，只有石碗里的火还在烧。" : "飘出三格，火苗熄灭了。"
+            };
+        }
 
         private string TimelineLabel(LevelConfig config, string id)
         {

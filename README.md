@@ -5,23 +5,28 @@ Unity 项目工程位于 [`2027TimelineJam/`](2027TimelineJam/)。
 - Unity 版本：2022.3.62f3c1
 - 主场景：`Assets/Scenes/SampleScene.unity`
 - 原型场景：`2027TimelineJam/Assets/Scenes/Prototype.unity`
-- UI 参考：根目录 `你怎么没长高.html`
+- UI 参考：根目录 `月亮落下之前.html`
 
 `Library/`、`Temp/`、`Logs/`、`UserSettings/` 等 Unity 生成目录已通过 `.gitignore` 排除，首次打开工程时由 Unity 自动重建。
 
 ## 原型测试
 
-原型场景的界面按 `你怎么没长高.html` 的视觉风格重做（米黄纸感、墨绿/金色、中文标题、封面与玩法弹窗、年龄行、七格时间线、观察徽标/对白、月桂/底片栏、预览工具栏）。SVG 图标和封面插画暂用占位色块/文字。
+原型场景目前是《月亮落下之前》：界面和场景图按 `月亮落下之前.html` 重做（山谷封面、五格时间线、地点图标、观察徽标/对白、月花/火种栏、风力切换、预览与运行工具栏）。封面、地点图标和 5×5 场景图都存放在 `Assets/_Project/UI/Art/Moon/`。
 
 1. 用 Unity 打开 `2027TimelineJam/Assets/Scenes/Prototype.unity` 并点 Play。
 2. 封面点「开始游戏」进入主界面；「怎么玩」打开规则弹窗；主界面右上角「玩法」「封面」可再次打开弹窗或返回封面。
-3. 单击任意中间卡片查看该时空在当前格时刻的画面；拖动卡片到另一张卡片上松开即可交换。两端的「约定」/「相册」锁定，不能交换。
+3. 单击任意中间卡片查看该地点在当前格时刻的画面；拖动卡片时画面会跟随指针位置变化，松手交换两格。两端的「出发」/「归途」锁定，不能交换。
 4. 底部「从头预览」从该时空第 1 刻预览到第 5 刻，「继续预览」从选中格对应的时刻预览到第 5 刻；预览没有主角、flag 和结算。
-5. 顶部「运行时间轴」正式运行：固定开场 → 按排列经历 5 个时空 → 固定终点 → 成功/失败。运行中可停止；失败结算显示 2 秒后自动返回编辑界面。两种情况都会保留排列、清空本轮 flag 和物品。
-6. 占位关卡按 HTML 里的“你怎么没长高”故事排列：初始为 `取旧照 / 种月桂 / 取底片 / 拍合影 / 装相框`，正确排列为 `种月桂 / 取旧照 / 取底片 / 拍合影 / 装相框`（把第 1 格的取旧照与第 2 格的种月桂交换）。每次运行只计算本轮拿到的钥匙，不会跨轮累计。
+5. 底部可切换「静夜 · 火燃两格 / 风夜 · 火燃一格」。顶部「运行时间轴」正式运行：固定开场 → 按排列经历 5 个地点 → 固定归途 → 成功/失败。运行中可用 1x/2x、暂停、拖动进度条回看或返回排列；每次出发都会清空上一轮的物品、flag 和进度，不会跨轮合并。
+6. 初始排列为 `花园 / 古井 / 巨人 / 祭坛 / 荆棘门`。静夜有 3 种通关排法：`花园-古井-祭坛-巨人-荆棘门`、`花园-古井-祭坛-荆棘门-巨人`、`花园-祭坛-古井-荆棘门-巨人`；风夜只有 `花园-古井-祭坛-荆棘门-巨人`。
+7. 规则中的时间都按格数计算：古井浇水后要再走完一整格（即隔两格到月花盛开）；静夜取到的火能撑后续两格，风夜只能撑一格。古井、祭坛、荆棘门和巨人的判定都由本轮已经拿到的种子/月花/火种决定。
+8. flag 带持续时间：每次进入下一格行动结束后剩余时间减 1，减到 0 自动移除；`Bud` 到期会转为 `Bloom`，`Fire` 在荆棘门被消耗或到期消失，其他进度 flag 为永久。`Seed / Well / Stone / FireTaken / Gate` 全部存在才算通关。
 
-当前场景里有 `TimelineCanvas`，CanvasScaler 设为 **Scale With Screen Size**，参考分辨率 `1920×1080`，Match 0.5，Dynamic Pixels Per Unit 3；项目默认分辨率为 1920×1080。界面是 `Assets/_Project/UI/Prefabs/TimelineUI.prefab` 的实例（`SlotCard.prefab` / `LockedSlotCard.prefab` 为重复元素）。文字统一使用 TextMeshProUGUI 和动态 SDF 字体资产：标题为 `Assets/_Project/UI/Fonts/JournalSerif SDF.asset`（源字体 JournalSerif，OFL），正文/卡片/按钮等小字为 `Assets/_Project/UI/Fonts/PlaceholderCJK SDF.asset`（源字体 SimHei，复用自 TurnJam_26）。TMP Essential Resources 已导入 `Assets/TextMesh Pro/`。`SelectionUI` 只保留序列化引用、刷新与输入转发，不再运行时创建 UI。HTML 里的播放速度切换、可拖动时间进度条、暂停和保存合影暂未接入当前控制器。
+当前场景里有 `TimelineCanvas`，CanvasScaler 设为 **Scale With Screen Size**，参考分辨率 `1920×1080`，Match 0.5，Dynamic Pixels Per Unit 3；项目默认分辨率为 1920×1080。界面是 `Assets/_Project/UI/Prefabs/TimelineUI.prefab` 的实例（`SlotCard.prefab` / `LockedSlotCard.prefab` 为重复元素）。文字统一使用 TextMeshProUGUI 和动态 SDF 字体资产：标题为 `Assets/_Project/UI/Fonts/JournalSerif SDF.asset`（源字体 JournalSerif，OFL），正文/卡片/按钮等小字为 `Assets/_Project/UI/Fonts/PlaceholderCJK SDF.asset`（源字体 SimHei，复用自 TurnJam_26）。TMP Essential Resources 已导入 `Assets/TextMesh Pro/`。`SelectionUI` 只保留序列化引用、刷新与输入转发；进度条由 `ProgressBarView` 负责把点击/拖动换算成时间，场景图由 `LevelController` 的规则状态驱动，不在运行时创建 UI。HTML 的「保存旅照」暂未接入。
+
+如果 Game 视图文字发虚，先检查 Game 视图菜单里的 **Low Resolution Aspect Ratios** 是否关闭，以及 Scale 是否过大；项目内的 CanvasScaler 和 TMP 字体不需要为了编辑器缩放而改。
 
 ## 文档
 
 - [设计说明](DESIGN.md)：玩法逻辑、轻量 MVC 架构、配置结构与运行时流程。
+- [时间轴游戏机制与玩家体验](时间轴游戏机制与玩家体验.md)：月亮落下之前的故事、风夜/静夜规则与玩家体验目标。

@@ -12,81 +12,61 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 879f4c568cba5bb4488aeaaac499e7bc, type: 3}
   m_Name: PrototypeLevel
   m_EditorClassIdentifier: 
-  levelId: prototype_keys
+  levelId: moon_before_set
   initialOrder:
-  - C
-  - B
-  - E
-  - A
-  - D
+  - seed
+  - well
+  - stone
+  - fire
+  - gate
   nodes:
-  - nodeId: "6 \u5C81"
-    duration: 3
-    correctTimelineId: B
-    flagsToRaise:
-    - KeyB
-  - nodeId: "16 \u5C81"
-    duration: 3
-    correctTimelineId: C
-    flagsToRaise:
-    - KeyC
-  - nodeId: "46 \u5C81"
-    duration: 3
-    correctTimelineId: E
-    flagsToRaise:
-    - KeyE
-  - nodeId: "56 \u5C81"
-    duration: 3
-    correctTimelineId: A
-    flagsToRaise:
-    - KeyA
-  - nodeId: "66 \u5C81"
-    duration: 3
-    correctTimelineId: D
-    flagsToRaise:
-    - KeyD
+  - nodeId: "\u7B2C 1 \u683C"
+    duration: 2.4
+  - nodeId: "\u7B2C 2 \u683C"
+    duration: 2.4
+  - nodeId: "\u7B2C 3 \u683C"
+    duration: 2.4
+  - nodeId: "\u7B2C 4 \u683C"
+    duration: 2.4
+  - nodeId: "\u7B2C 5 \u683C"
+    duration: 2.4
   timelines:
-  - id: A
-    displayName: "\u62CD\u5408\u5F71"
-    tracks:
-    - elementId: key
-      stateName: KeyA
-      layer: 0
-  - id: B
-    displayName: "\u79CD\u6708\u6842"
-    tracks:
-    - elementId: key
-      stateName: KeyB
-      layer: 0
-  - id: C
-    displayName: "\u53D6\u65E7\u7167"
-    tracks:
-    - elementId: key
-      stateName: KeyC
-      layer: 0
-  - id: D
-    displayName: "\u88C5\u76F8\u6846"
-    tracks:
-    - elementId: key
-      stateName: KeyD
-      layer: 0
-  - id: E
-    displayName: "\u53D6\u5E95\u7247"
-    tracks:
-    - elementId: key
-      stateName: KeyE
-      layer: 0
+  - id: seed
+    displayName: "\u82B1\u56ED"
+    tracks: []
+  - id: well
+    displayName: "\u53E4\u4E95"
+    tracks: []
+  - id: stone
+    displayName: "\u5DE8\u4EBA"
+    tracks: []
+  - id: fire
+    displayName: "\u796D\u575B"
+    tracks: []
+  - id: gate
+    displayName: "\u8346\u68D8\u95E8"
+    tracks: []
   flagIds:
-  - KeyA
-  - KeyB
-  - KeyC
-  - KeyD
-  - KeyE
+  - Seed
+  - Well
+  - Bud
+  - Bloom
+  - Stone
+  - FireTaken
+  - Fire
+  - Gate
   requiredFlags:
-  - KeyA
-  - KeyB
-  - KeyC
-  - KeyD
-  - KeyE
-  openingDuration: 2
-  endingDuration: 3
+  - Seed
+  - Well
+  - Stone
+  - FireTaken
+  - Gate
+  flagExpiryRules:
+  - flagId: Bud
+    flagsToRaiseOnExpire:
+    - Bloom
+  initialWind: 2
+  calmFireLifetime: 2
+  windyFireLifetime: 1
+  openingDuration: 1.25
+  endingDuration: 2.5
