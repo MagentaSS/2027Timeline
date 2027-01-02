@@ -20,7 +20,7 @@ Unity 项目工程位于 [`2027TimelineJam/`](2027TimelineJam/)。
 5. 顶部「▶ 运行时间轴」正式运行：固定开场 → 按排列经历 5 个时空 → 固定终点 → 成功/失败。运行中可停止；失败结算显示 2 秒后自动返回编辑界面。两种情况都会保留排列、清空本轮 flag 和物品。
 6. 占位关卡按 HTML 里的“你怎么没长高”故事排列：初始为 `取旧照 / 种月桂 / 取底片 / 拍合影 / 装相框`，正确排列为 `种月桂 / 取旧照 / 取底片 / 拍合影 / 装相框`（把第 1 格的取旧照与第 2 格的种月桂交换）。每次运行只计算本轮拿到的钥匙，不会跨轮累计。
 
-当前场景里有 `TimelineCanvas`，CanvasScaler 设为 **Scale With Screen Size**，参考分辨率 `1920×1080`，Match 0.5；项目默认分辨率为 1920×1080。界面元素由 `SelectionUI` 在运行时生成；HTML 里的播放速度切换、可拖动时间进度条、暂停和保存合影暂未接入当前控制器。
+当前场景里有 `TimelineCanvas`，CanvasScaler 设为 **Scale With Screen Size**，参考分辨率 `1920×1080`，Match 0.5，Dynamic Pixels Per Unit 3；项目默认分辨率为 1920×1080。界面是 `Assets/_Project/UI/Prefabs/TimelineUI.prefab` 的实例（`SlotCard.prefab` / `LockedSlotCard.prefab` 为重复元素），字体为 `Assets/_Project/UI/Fonts/JournalSerif.ttf`（OFL）。`SelectionUI` 只保留序列化引用、刷新与输入转发，不再运行时创建 UI。HTML 里的播放速度切换、可拖动时间进度条、暂停和保存合影暂未接入当前控制器。
 
 ## 文档
 
