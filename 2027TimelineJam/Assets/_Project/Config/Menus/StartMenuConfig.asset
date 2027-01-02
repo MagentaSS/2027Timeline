@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   kicker: 2027 TIMELINE
   title: "\u65F6\u95F4\u8F74"
-  hint: "\u70B9\u51FB\u7BAD\u5934\u5207\u6362 \xB7 \u70B9\u51FB\u4E2D\u95F4\u8FDB\u5165"
   backgroundSprite: {fileID: 21300000, guid: 2a56118ab4e93f24b945b3c3c73f3640, type: 3}
   initialIndex: 0
   options:

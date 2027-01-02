@@ -15,12 +15,11 @@ namespace TimelineJam
         [SerializeField] private StartMenuConfig m_config;
         [SerializeField] private TMP_Text m_kicker;
         [SerializeField] private TMP_Text m_title;
-        [SerializeField] private TMP_Text m_hint;
         [SerializeField] private Image m_background;
         [SerializeField] private Button m_previousButton;
         [SerializeField] private Button m_nextButton;
         [SerializeField] private List<StartMenuOptionView> m_options = new List<StartMenuOptionView>();
-        [Min(1f)] [SerializeField] private float m_optionSpacing = 170f;
+        [Min(1f)] [SerializeField] private float m_optionSpacing = 71f;
         [Min(0.01f)] [SerializeField] private float m_snapSmoothTime = 0.18f;
 
         public event Action<string> OptionActivated;
@@ -72,7 +71,6 @@ namespace TimelineJam
 
             if (m_kicker != null) m_kicker.text = config.kicker ?? string.Empty;
             if (m_title != null) m_title.text = config.title ?? string.Empty;
-            if (m_hint != null) m_hint.text = config.hint ?? string.Empty;
             if (m_background != null)
             {
                 m_background.sprite = config.backgroundSprite;

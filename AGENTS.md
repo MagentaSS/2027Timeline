@@ -83,11 +83,11 @@
 
 - 总菜单是独立场景；选项（当前“开始 / 设置 / 退出”）来自 `StartMenuConfig.asset`，每个选项用 `icon` 指定圆形图标；Prefab 里预留 5 个 `StartMenuOption` 实例，目前启用 3 个，其余隐藏。当前映射：开始 = `MainMenuItems_5`（双竖条圆钮）、设置 = `MainMenuItems_1`（齿轮）、退出 = `MainMenuItems_0`（电源）。素材源 `Assets/_Project/Art/MainMenu/MainMenuItems.png` 已经是切好的 Sprite Multiple（子精灵 `_0`~`_6`，`maxTextureSize 8192`），直接用，不要重复切图。
 - 交互：拖拽轮盘已去掉；点击 `Carousel/PreviousButton` / `NextButton`（`MainMenuItems_4` / `_6`）左右循环切换，只有停在中间且吸附完成的选项能点击进入，两侧选项只展示不响应。`StartMenuView` 在 Awake 里绑定这两个 Button。
-- 三枚圆形选项紧挨成一组：`m_optionSpacing = 170`，左右箭头贴在组的两侧（±296）。中间选项 1.08 倍、alpha 1；两侧 0.92 倍、alpha 约 0.76（沿用原来的淡出/变暗公式，`CanvasGroup.blocksRaycasts` 跟随 alpha）。不要改回整屏分散排布。
-- 旧的 `SelectionFrame`（方形轮廓）和 `SelectionPointer`（向下三角）已隐藏，不要再启用；旧的拖拽说明已更新为“点击箭头切换 · 点击中间进入”。
+- 三枚圆形选项紧挨成一组：单枚 `63×63`、`m_optionSpacing = 71`，`Carousel` 位于 `(0,-360)`（原来底部提示文字的位置）；左右箭头 `30×39` 贴在组的两侧（±125）。中间选项 1.08 倍、alpha 1；两侧 0.92 倍、alpha 约 0.76（沿用原来的淡出/变暗公式，`CanvasGroup.blocksRaycasts` 跟随 alpha）。不要改回整屏分散排布。注意现在按钮和箭头的可点区域也同步缩小了，如果要好点又不改外观，需要另加透明命中区。
+- 旧的 `SelectionFrame`（方形轮廓）和 `SelectionPointer`（向下三角）已隐藏，不要再启用；底部操作提示（`Hint` 节点、`StartMenuConfig.hint`、`StartMenuView.m_hint`）已删除，不要恢复。
 - 底部 `Timeline`（`MainMenuItems_3`）贴屏幕底、全屏宽，参考高度 82；`Marker`（`MainMenuItems_2`）挂在其下，起始 `anchoredPosition=(0,116)` 相对时间轴左下角，即**中心对齐画面左缘、只露右半边**。背景循环接入后，游标要和背景/前景（同速）用同一个循环进度向右移动，到头瞬间回到最左；目前背景/玩家/前景未接入，游标静止在起点。
 - 开始菜单没有关卡 Canvas 或 LevelController；`StartMenuFlow` 只负责选项事件、加载 `Prototype` 场景或退出；设置面板内容待做。
-- 当前旧的封面背景、`2027 TIMELINE` 小字、标题“时间轴”和底部提示仍是占位；新背景/前景/玩家素材到位后再替换。画面结构按策划示意图：标题居中，中间一排 `← 退出 开始 设置 →`，底部时间轴。
+- 当前旧的封面背景、`2027 TIMELINE` 小字和标题“时间轴”仍是占位；新背景/前景/玩家素材到位后再替换。画面结构按策划示意图：标题居中，中间一排 `← 退出 开始 设置 →`，底部时间轴。
 
 ## 已确认的缺项（不要误以为已完成）
 
