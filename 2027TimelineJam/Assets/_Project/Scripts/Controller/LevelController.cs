@@ -171,6 +171,7 @@ namespace TimelineJam
             }
 
             StopAllActivity();
+            CurrentStage = "Choosing";
             string temp = selections[slotA];
             selections[slotA] = selections[slotB];
             selections[slotB] = temp;
@@ -287,8 +288,9 @@ namespace TimelineJam
                 return;
             }
 
-            ClearRunState();
+            // Reset animators while the hero / flag items are still active, then hide them.
             timelinePlayer.StopAll(config);
+            ClearRunState();
 
             phase = Phase.Playing;
             CurrentStage = "Opening";
@@ -404,6 +406,8 @@ namespace TimelineJam
             StopAllActivity();
             phase = Phase.Choosing;
             CurrentStage = "Choosing";
+            // Reset driven animators (hero, items, timeline elements) before hiding them.
+            if (timelinePlayer != null) timelinePlayer.StopAll(config);
             ClearRunState();
 
             if (selectedSlot >= 0 && selectedSlot < selections.Count)
@@ -414,7 +418,6 @@ namespace TimelineJam
             else
             {
                 currentNodeIndex = -1;
-                if (timelinePlayer != null) timelinePlayer.StopAll(config);
             }
 
             if (logFlow) Debug.Log($"[Timeline] Returned to editing. Arrangement kept: [{string.Join(", ", selections)}]");
@@ -553,6 +556,8 @@ namespace TimelineJam
             if (config == null || config.nodes == null || selectedSlot < 0 || selectedSlot >= selections.Count || timelinePlayer == null) return;
             TimelineConfig timeline = FindTimeline(selections[selectedSlot]);
             if (timeline == null) return;
+            // Freeze/reset every animated timeline element, not just the one selected now.
+            timelinePlayer.StopAll(config);
             float totalDuration = config.TotalDuration;
             float prefix = 0f;
             for (int i = 0; i < selectedSlot && i < config.nodes.Count; i++)

@@ -29,6 +29,7 @@ namespace TimelineJam
 
         private Canvas canvas;
         private RectTransform canvasRect;
+        private Camera eventCamera;
         private GameObject createdEventSystem;
         private Font font;
 
@@ -51,6 +52,7 @@ namespace TimelineJam
         private Text ghostLabel;
 
         private bool built;
+        private bool buildFailed;
         private bool autoSelectedInitialSlot;
         private int draggingSlot = -1;
         private int hoverSlot = -1;
@@ -94,7 +96,7 @@ namespace TimelineJam
 
         private void TryBuild()
         {
-            if (built || !visible || controller == null) return;
+            if (built || buildFailed || !visible || controller == null) return;
             LevelConfig config = controller.Config;
             if (config == null || config.nodes == null || config.nodes.Count == 0) return;
             BuildUi(config);
@@ -106,9 +108,13 @@ namespace TimelineJam
             if (canvas == null)
             {
                 Debug.LogError("[SelectionUI] No Canvas assigned. Put a Canvas in the scene and assign it to uiCanvas.", this);
+                buildFailed = true;
                 return;
             }
             canvasRect = canvas.GetComponent<RectTransform>();
+            eventCamera = canvas.renderMode == RenderMode.ScreenSpaceOverlay
+                ? null
+                : (canvas.worldCamera != null ? canvas.worldCamera : Camera.main);
             built = true;
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             if (font == null) font = Resources.GetBuiltinResource<Font>("Arial.ttf");
@@ -385,7 +391,7 @@ namespace TimelineJam
             for (int i = 0; i < cards.Count; i++)
             {
                 if (cards[i] != null && cards[i].RectTransform != null
-                    && RectTransformUtility.RectangleContainsScreenPoint(cards[i].RectTransform, screenPosition, null))
+                    && RectTransformUtility.RectangleContainsScreenPoint(cards[i].RectTransform, screenPosition, eventCamera))
                 {
                     return i;
                 }
@@ -414,7 +420,7 @@ namespace TimelineJam
         {
             if (ghostRect == null || canvasRect == null) return;
             Vector2 local;
-            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screenPosition, null, out local))
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screenPosition, eventCamera, out local))
                 ghostRect.anchoredPosition = local;
         }
 
